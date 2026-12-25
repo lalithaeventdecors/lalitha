@@ -51,7 +51,9 @@ Your live rules may be different from the files on GitHub, so **add to them, nev
 4. Press **Publish**. Open that app and check that your old records still show.
 
 ## 6. Publish the approval screens
-The changed versions of the three apps are on a separate branch called `lalitha-events-approvals`. Publish them one at a time: hall app, then GST app, then MyHouse. After each one, open the app, check your old totals, and approve one small test item.
+The changed files are in `Changes for the other three apps.zip`, with one folder for each app. In that app's GitHub repository, press **Add file > Upload files** and upload the files from its folder. They replace the files with the same names. If an app was updated after 25-12-2026, do not upload. Ask Claude to redo the change on the newest version first.
+
+Publish them one at a time: hall app, then GST app, then MyHouse. After each one, open the app, check your old totals, and approve one small test item.
 
 | App | Who approves | Where |
 |---|---|---|
