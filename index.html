@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lalitha Events</title>
+<meta name="description" content="Bookings, decor requirements and payments for Lalitha Event Decors.">
+<meta name="theme-color" content="#0f6b6b">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lalitha Events"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/Ubuntu-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<script>try{var t=localStorage.getItem('le-theme');if(t)document.documentElement.dataset.theme=t;if(sessionStorage.getItem('le-seen')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('nosplash');sessionStorage.setItem('le-seen','1')}catch(e){}</script>
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+<svg viewBox="0 0 320 300" class="mandap">
+ <defs><radialGradient id="gw"><stop offset="0" stop-color="#ffe9ae"/><stop offset=".45" stop-color="#f2a20c" stop-opacity=".55"/><stop offset="1" stop-color="#f2a20c" stop-opacity="0"/></radialGradient><linearGradient id="dl" x1="0" x2="1"><stop offset="0" stop-color="#b10a10"/><stop offset=".5" stop-color="#e3262c"/><stop offset="1" stop-color="#9d060c"/></linearGradient><clipPath id="in"><path d="M62 262V138Q62 58 160 58T258 138V262Z"/></clipPath></defs>
+ <g clip-path="url(#in)"><rect x="60" y="50" width="200" height="214" fill="#0b4f50"/><circle cx="160" cy="180" r="104" fill="url(#gw)" class="glow"/>
+  <g class="dr dl"><path d="M60 50H160V264H60Z" fill="url(#dl)"/><path d="M80 50V264M100 50V264M120 50V264M140 50V264" stroke="#7d0007" stroke-opacity=".4" stroke-width="3"/></g>
+  <g class="dr dr2"><path d="M160 50H260V264H160Z" fill="url(#dl)"/><path d="M180 50V264M200 50V264M220 50V264M240 50V264" stroke="#7d0007" stroke-opacity=".4" stroke-width="3"/></g></g>
+ <path class="arch" pathLength="1" d="M54 268V138Q54 50 160 50T266 138V268"/>
+ <path class="arch thin" pathLength="1" d="M40 268V136Q40 34 160 34T280 136V268"/>
+ <path class="base" d="M26 272H294" pathLength="1"/>
+ <g class="lamps"></g>
+</svg>
+<div class="sl"><img src="icons/logo.png" alt=""></div><b>Lalitha Events</b>
+</div>
+<div id="app"></div>
+<div id="toast" role="status" popover="manual"></div>
+<script>(function(){var g=document.querySelector('.lamps'),h='',i;for(i=0;i<13;i++){var a=Math.PI*(1-i/12),x=160+106*Math.cos(a),y=132-88*Math.sin(a);h+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5" style="animation-delay:'+(1+i*.035)+'s"/>'}g.innerHTML=h;var s=document.getElementById('splash');function end(){s.classList.add('out');setTimeout(function(){s.remove()},450)}if(document.documentElement.classList.contains('nosplash'))s.remove();else{s.onclick=end;setTimeout(end,2250)}})()</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

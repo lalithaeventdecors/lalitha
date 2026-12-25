@@ -1,0 +1,51 @@
+rules_version = '2';
+// Lalitha Events. Paste all of this into Firebase > Firestore Database > Rules, then press Publish.
+// The owner below always has full access. Everyone else is on the "members" list, which the owner edits inside the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.token.email.lower(); }
+    function isOwner() { return signedIn() && me() == 'lalithaeventdecors@gmail.com'; }
+    function role() { return get(/databases/$(database)/documents/members/$(me())).data.role; }
+    function hasRole(list) { return isOwner() || (signedIn() && role() in list); }
+    function canRead() { return hasRole(['manager', 'staff', 'view']); }
+    function canPlan() { return hasRole(['manager', 'staff']); }
+    function canMoney() { return hasRole(['manager', 'view']); }
+    function canPay() { return hasRole(['manager']); }
+    function stamped() { return request.resource.data.updatedBy == me(); }
+
+    // No amounts in these.
+    match /customers/{id} { allow read: if canRead(); allow create, update: if canPay() && stamped(); }
+    match /events/{id} { allow read: if canRead(); allow create, update: if canPay() && stamped(); }
+    match /vendors/{id} { allow read: if canRead(); allow create, update: if canPay() && stamped(); }
+    match /reqs/{id} { allow read: if canRead(); allow create, update: if canPlan() && stamped(); allow delete: if canPlan(); }
+    match /tasks/{id} { allow read: if canRead(); allow create, update: if canPlan() && stamped(); allow delete: if canPlan(); }
+    match /photos/{id} { allow read: if canRead(); allow create, update: if canPlan() && stamped() && request.resource.data.data.size() < 700000; allow delete: if canPlan(); }
+    match /settings/{id} { allow read: if canRead(); allow write: if isOwner(); }
+
+    // Amounts. Staff can't read any of these. Nothing here can be deleted, only cancelled with a reason.
+    match /money/{id} {
+      allow read: if canMoney();
+      // Only the owner may set or change the GST bill amount.
+      allow create: if canPay() && stamped() && (isOwner() || !('gst' in request.resource.data));
+      allow update: if canPay() && stamped() && (isOwner() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['gst', 'gstHistory']));
+    }
+    match /quotes/{id} { allow read: if canMoney(); allow create: if canPay() && stamped(); allow update: if isOwner() && stamped(); }
+    match /payments/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped() && request.resource.data.parts is list; }
+    match /vendorPays/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped() && request.resource.data.amt is number && request.resource.data.amt > 0; }
+    match /vplPays/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped() && request.resource.data.amt is number && request.resource.data.amt > 0; }
+    match /cashMoves/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped() && request.resource.data.amt is number && request.resource.data.amt > 0; }
+    match /vendorJobs/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped(); }
+    match /syncState/{id} { allow read: if canMoney(); allow create, update: if isOwner(); }
+
+    // History can be added to, never changed.
+    match /log/{id} { allow read: if canMoney(); allow create: if canPlan() && request.resource.data.by == me(); }
+
+    match /members/{mail} {
+      allow get: if signedIn() && (mail == me() || isOwner());
+      allow list: if isOwner();
+      allow create, update: if isOwner() && mail == mail.lower() && request.resource.data.role in ['manager', 'staff', 'view'];
+      allow delete: if isOwner();
+    }
+  }
+}

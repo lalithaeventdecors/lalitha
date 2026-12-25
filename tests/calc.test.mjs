@@ -1,0 +1,37 @@
+import test from 'node:test'; import a from 'node:assert/strict';
+import * as C from '../js/calc.js';
+const R = n => n * 100, base = () => ({ customers: [{ id: 'c', name: 'Ravi', mobile: '9' }], events: [{ id: 'e', customerId: 'c', occasion: 'Wedding', date: '2027-01-10', status: 'Confirmed' }], money: { e: { agreed: R(500000), incl: true, gst: { amount: R(118000), incl: true, rate: 18, tax: 'split' } } }, payments: [], vendorPays: [], vplPays: [], vendorJobs: [], cashMoves: [] });
+const pay = (id, mode, parts, x = {}) => ({ id, eventId: 'e', date: '2026-12-25', mode, parts, status: 'ok', ...x });
+const send = (t, D, docs) => { for (const [id, d] of C.inboxWrites(t, C.wantedItems(D), docs, 'me', 't')) docs[id] = d; return docs };
+const approve = d => { d.status = 'approved'; d.applied = { data: d.data } };
+
+test('rupees and paise', () => { a.equal(C.toP('1,00,000.50'), 10000050); a.equal(C.inr(10000050), '₹1,00,000.50'); a.equal(C.inr(R(100000)), '₹1,00,000'); a.equal(C.toP('0.1') + C.toP('0.2'), C.toP('0.3')) });
+test('bill including and excluding GST', () => { const i = C.billOf({ amount: R(118000), incl: true, rate: 18 }); a.deepEqual([i.taxable, i.gst, i.total], [R(100000), R(18000), R(118000)]); const x = C.billOf({ amount: R(100000), incl: false, rate: 18 }); a.deepEqual([x.taxable, x.gst, x.total], [R(100000), R(18000), R(118000)]) });
+test('2: advance makes one item, second payment updates the same item', () => {
+  const D = base(); D.payments.push(pay('p1', 'neft', [{ for: 'decor', to: 'acct', amt: R(50000) }])); const docs = send('gst', D, {});
+  a.deepEqual(Object.keys(docs), ['gst-e']); a.equal(docs['gst-e'].status, 'pending'); a.equal(docs['gst-e'].data.bill.amount, 118000); approve(docs['gst-e']);
+  D.payments.push(pay('p2', 'upi', [{ for: 'decor', to: 'acct', amt: R(20000) }])); send('gst', D, docs);
+  a.equal(Object.keys(docs).length, 1); a.equal(docs['gst-e'].rev, 2); a.equal(docs['gst-e'].data.received, 70000); a.equal(docs['gst-e'].applied.data.received, 50000);
+  const it = C.wantedItems(D).find(x => x.target === 'gst'), st = C.stateFrom('gst', 'gst-e', docs['gst-e']); a.equal(C.statusOf(it, st, 'p1').k, 'ok'); a.equal(C.statusOf(it, st, 'p2').k, 'wait');
+  a.equal(C.inboxWrites('gst', C.wantedItems(D), docs, 'me', 't').length, 0) });
+test('no GST bill amount: held, not sent', () => { const D = base(); delete D.money.e.gst; D.payments.push(pay('p1', 'neft', [{ for: 'decor', to: 'acct', amt: R(5) }])); a.deepEqual(send('gst', D, {}), {}); a.equal(C.statusOf(C.wantedItems(D)[0]).k, 'hold') });
+test('3: cheque waits until cleared, bounce restores balance', () => {
+  const D = base(), p = pay('p1', 'cheque', [{ for: 'decor', to: 'acct', amt: R(50000) }], { cheque: { no: '1', state: 'Deposited' } }); D.payments.push(p);
+  a.deepEqual(send('gst', D, {}), {}); a.equal(C.eventMoney('e', D).balance, R(500000)); p.cheque.state = 'Cleared'; a.equal(C.eventMoney('e', D).balance, R(450000)); const docs = send('gst', D, {}); a.equal(docs['gst-e'].data.received, 50000);
+  approve(docs['gst-e']); p.cheque.state = 'Bounced'; a.equal(C.eventMoney('e', D).balance, R(500000)); send('gst', D, docs); a.equal(docs['gst-e'].op, 'delete'); a.equal(docs['gst-e'].status, 'pending') });
+test('4: split payment goes to the right apps', () => {
+  const D = base(); D.money.e.hall = { custRent: R(250000), bank: R(100000), pct: 18, cash: R(75000) };
+  D.payments.push(pay('p1', 'neft', [{ for: 'decor', to: 'acct', amt: R(60000) }, { for: 'hall', to: 'person', person: 'Father', amt: R(40000) }])); const w = C.wantedItems(D);
+  a.equal(w.find(x => x.target === 'gst').data.received, 60000); a.equal(w.find(x => x.target === 'vpl').data.receipts[0].amount, 40000); a.equal(w.find(x => x.target === 'vpl').data.payments.length, 0) });
+test('5: paid directly to vendor', () => { const D = base(); D.vendorJobs.push({ id: 'j', eventId: 'e', vendorId: 'v', agreed: R(80000) }); D.payments.push(pay('p1', 'cash', [{ for: 'decor', to: 'vendor', vendorId: 'v', amt: R(30000) }])); const m = C.eventMoney('e', D); a.equal(m.balance, R(470000)); a.equal(m.vendors[0].due, R(50000)); a.deepEqual(C.cashTrail(D).bal, {}); a.equal(C.wantedItems(D).length, 0) });
+test('6: cash to safe', () => { const D = base(); D.payments.push(pay('p1', 'cash', [{ for: 'decor', to: 'person', person: 'Brother', amt: R(30000) }])); D.cashMoves.push({ id: 'm', date: '2026-12-25', from: 'p:Brother', to: 'safe', handler: 'p:Father', amt: R(30000), eventId: 'e' }); const w = C.wantedItems(D); a.equal(w.length, 1); a.deepEqual([w[0].data.place, w[0].data.handler, w[0].data.amount], ['safe', 'Father', 30000]); a.deepEqual(C.cashTrail(D).bal, { 'p:Brother': 0, safe: R(30000) }); a.equal(C.eventMoney('e', D).received, R(30000)) });
+test('8: rejected stays rejected until changed', () => { const D = base(); D.payments.push(pay('p1', 'neft', [{ for: 'decor', to: 'acct', amt: R(5) }])); const docs = send('gst', D, {}); Object.assign(docs['gst-e'], { status: 'rejected', reason: 'Wrong' }); a.equal(C.inboxWrites('gst', C.wantedItems(D), docs, 'me', 't').length, 0); a.match(C.statusOf(C.wantedItems(D)[0], C.stateFrom('gst', 'gst-e', docs['gst-e']), 'p1').t, /Wrong/) });
+test('9: cash warning at 2,00,000', () => { const D = base(); D.payments.push(pay('p1', 'cash', [{ for: 'decor', to: 'person', person: 'Father', amt: R(150000) }])); const q = amt => C.cashCheck(D, { eventId: 'e', customerId: 'c', date: '2027-01-01', amt }).over; a.equal(q(R(50000)), true); a.equal(q(R(49999)), false) });
+test('11: hall rent to VPL and to us', () => {
+  const D = base(); D.money.e.hall = { custRent: R(250000), bank: R(100000), pct: 18, cash: R(75000) };
+  D.payments.push(pay('p1', 'cash', [{ for: 'hall', to: 'vpl', amt: R(50000) }])); let m = C.eventMoney('e', D).hall; a.deepEqual([m.due, m.vplDue], [R(200000), R(143000)]); a.deepEqual(C.cashTrail(D).bal, {});
+  D.payments.push(pay('p2', 'cash', [{ for: 'hall', to: 'person', person: 'Father', amt: R(50000) }])); m = C.eventMoney('e', D).hall; a.deepEqual([m.due, m.vplDue], [R(150000), R(143000)]);
+  const w = C.wantedItems(D); a.equal(w.filter(x => x.target === 'gst').length, 0); a.equal(w[0].data.receipts.length, 2); a.deepEqual(w[0].data.payments.map(x => x.receiptId), ['evt-p1']); a.equal(C.eventMoney('e', D).received, 0) });
+test('refund and cancel', () => { const D = base(); D.payments.push(pay('p1', 'upi', [{ for: 'decor', to: 'acct', amt: R(100) }]), pay('p2', 'upi', [{ for: 'decor', to: 'acct', amt: R(40) }], { kind: 'refund' })); a.equal(C.eventMoney('e', D).received, R(60)); D.payments[0].status = 'cancelled'; a.equal(C.eventMoney('e', D).received, R(-40)) });
+test('GST extra adds the bill GST to what the customer owes', () => { const D = base(); D.money.e.incl = false; D.money.e.gst = { amount: R(100000), incl: false, rate: 18 }; const m = C.eventMoney('e', D, { e: 1 }); a.equal(m.payable, R(518000)); a.equal(m.unbilled, R(400000)) });
+test('hall refund comes off the latest payment', () => { const D = base(); D.money.e.hall = { custRent: R(100), bank: 0, pct: 0, cash: 0 }; D.payments.push(pay('a', 'cash', [{ for: 'hall', to: 'person', person: 'F', amt: R(50) }]), pay('b', 'cash', [{ for: 'hall', to: 'person', person: 'F', amt: R(30) }]), pay('c', 'cash', [{ for: 'hall', to: 'person', person: 'F', amt: R(40) }], { kind: 'refund' })); const w = C.wantedItems(D).find(x => x.target === 'vpl'); a.deepEqual(w.data.receipts.map(r => r.amount), [40]); a.equal(C.eventMoney('e', D).hall.received, R(40)) });

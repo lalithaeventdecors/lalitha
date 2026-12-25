@@ -1,0 +1,18 @@
+// Hall app (Firebase project vpl-rent). ADD this block to your live rules. Do not replace them.
+// Put it just above: match /members/{mail} {
+    // ---- From Lalitha Events: items waiting for approval ----
+    // The sender may add items and read them back. The sender can't approve, and can't touch what was already approved.
+    match /eventsInbox/{id} {
+      function eventsSender() {
+        return request.auth != null && request.auth.token.email_verified == true
+          && request.auth.token.email.lower() in ['lalithaeventdecors@gmail.com'];
+      }
+      function sentOk() {
+        return request.resource.data.sentBy == request.auth.token.email.lower()
+          && request.resource.data.status in ['pending', 'withdrawn'];
+      }
+      allow read: if isAdmin() || eventsSender();
+      allow update: if isAdmin();
+      allow create: if eventsSender() && sentOk() && request.resource.data.applied == null;
+      allow update: if eventsSender() && sentOk() && request.resource.data.applied == resource.data.applied;
+    }
