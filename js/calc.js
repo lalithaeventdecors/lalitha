@@ -69,6 +69,32 @@ export function eventMoney(eid, D, approved = {}) {
   };
 }
 
+/* ---- event ledger: money in is a credit, money out is a debit ---- */
+// Money a customer pays straight to a vendor or to VPL is shown on both sides, because it came in and went out.
+export function ledger(eid, D) {
+  const L = [], add = (p, c, what, who, cr, dr) => L.push({ id: p.id, c, date: effDate(p), mode: p.mode, what, who, cr, dr });
+  for (const p of D.payments) if (p.eventId === eid && counted(p)) for (const x of p.parts) {
+    const n = x.for === 'hall' ? 'Hall rent' : 'Decor payment', ref = p.kind === 'refund';
+    add(p, 'payments', ref ? n + ' refunded' : n + ' received', x, ref ? 0 : x.amt, ref ? x.amt : 0);
+    if (x.to === 'vendor' || x.to === 'vpl') add(p, 'payments', x.to === 'vpl' ? 'Hall rent paid to VPL by customer' : 'Vendor paid by customer', x, ref ? x.amt : 0, ref ? 0 : x.amt);
+  }
+  for (const p of D.vendorPays) if (p.eventId === eid && counted(p)) add(p, 'vendorPays', 'Paid to vendor', { to: 'vendor', vendorId: p.vendorId }, 0, p.amt);
+  for (const p of D.vplPays) if (p.eventId === eid && counted(p)) add(p, 'vplPays', 'Hall rent paid to VPL', { to: 'vpl' }, 0, p.amt);
+  L.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (b.cr > 0) - (a.cr > 0));
+  let bal = 0; for (const x of L) x.bal = bal += x.cr - x.dr;
+  return { rows: L, cr: sum(L, x => x.cr), dr: sum(L, x => x.dr), bal };
+}
+
+/* ---- profit or loss for one event ---- */
+// Uses the agreed amounts, so it shows the result once everything is received and paid.
+// If the decor amount is not finalised, or the event is cancelled, it uses the money actually received and paid.
+export function profit(m, cancelled) {
+  const so = cancelled || !m.finalised, h = m.hall, gst = m.bill.gst;
+  const decor = so ? m.received : m.payable, hallIn = cancelled ? h.received : h.custRent, vendor = cancelled ? sum(m.vendors, v => v.paid) : m.vendorCost, vpl = cancelled ? h.vplPaid : h.vplRent;
+  const income = decor - gst + hallIn, expense = vendor + vpl;
+  return { decor, gst, hallIn, vendor, vpl, income, expense, profit: income - expense, partial: so };
+}
+
 /* ---- cash trail: where every rupee of cash is now ---- */
 export function cashTrail(D) {
   const L = [], add = (date, from, to, amt, what, eventId, id) => amt && L.push({ date, from, to, amt, what, eventId, id });
@@ -128,10 +154,11 @@ export function wantedItems(D) {
       out.push({ target: 'vpl', id: 'hall-' + e.id, eventId: e.id, op: 'save', data: { event: { date: e.hallDate || e.date || '', name: who.name, phone: who.mobile, place: 'Green City Function Hall', type: e.occasion || '', note: '', status: VST(e.status), custRent: toR(m.hall.custRent), bank: toR(m.hall.bank), pct: +m.hall.pct || 0, cash: toR(m.hall.cash) }, receipts: receipts.filter(r => r.amount > 0), payments: payments.filter(r => r.amount > 0) } });
     }
   }
-  // MyHouse: cash taken home
-  for (const m of D.cashMoves) if (isLive(m) && (m.to === LOCKER || m.to === SAFE)) {
-    const e = D.events.find(x => x.id === m.eventId), c = e && cust[e.customerId];
-    out.push({ target: 'house', id: 'cash-' + m.id, eventId: m.eventId || '', op: 'save', data: { date: m.date, amount: toR(m.amt), place: m.to, handler: placeName(m.handler || m.from), from: placeName(m.from), event: e ? [c?.name, e.occasion].filter(Boolean).join(' – ') : '', note: m.note || '' } });
+  // MyHouse: cash taken home, taken out of home, or moved between the locker and the safe
+  const home = k => k === LOCKER || k === SAFE;
+  for (const m of D.cashMoves) if (isLive(m) && (home(m.to) || home(m.from))) {
+    const e = D.events.find(x => x.id === m.eventId), c = e && cust[e.customerId], dir = !home(m.from) ? 'in' : home(m.to) ? 'move' : 'out';
+    out.push({ target: 'house', id: 'cash-' + m.id, eventId: m.eventId || '', op: 'save', data: { dir, date: m.date, amount: toR(m.amt), place: dir === 'out' ? m.from : m.to, handler: placeName(m.handler || (dir === 'out' ? m.to : m.from)), from: placeName(m.from), fromKey: m.from, to: placeName(m.to), event: e ? [c?.name, e.occasion].filter(Boolean).join(' – ') : '', note: m.note || '' } });
   }
   for (const x of out) x.hash = hash([x.op, x.data]);
   return out;

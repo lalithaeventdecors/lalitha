@@ -19,6 +19,14 @@ export function ask(title, text, yes = 'Yes', opt = {}) {
   return new Promise(r => { let v = null; const d = sheet(`<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${opt.reason ? `<label class="f">${esc(opt.reason)}<input id="rs" autocomplete="off"></label><p class="er" role="alert"></p>` : ''}<div class="ft"><button class="btn" data-x>${opt.no || 'Go back'}</button><button class="btn p" data-y>${esc(yes)}</button></div>`, e => { if (!e.target.closest('[data-y]')) return; if (opt.reason) { const s = $('#rs', d).value.trim(); if (!s) { $('.er', d).textContent = 'Please type a reason.'; return; } v = s; } else v = true; d.close(); }); const o = d.onclose; d.onclose = () => { o(); r(v); }; });
 }
 
+// A list to choose from, with an amount at the right of each line. items = [{id, t, s, r, rs, red}]
+const pickIn = x => x ? `<span class="x"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${x.r ? `<span class="r"><b class="n${x.red ? ' red' : ''}">${esc(x.r)}</b><small>${esc(x.rs)}</small></span>` : ''}` : '<span class="x">Choose</span>';
+export function choose(f, val, done) {
+  const all = f.o(), row = x => `<button type="button" class="li pi" data-id="${esc(x.id)}"${x.id === val ? ' aria-current="true"' : ''}>${pickIn(x)}</button>`, list = q => all.filter(x => !q || (x.t + ' ' + x.s).toLowerCase().includes(q)).map(row).join('') || '<p class="m">Nothing found.</p>';
+  const d = sheet(`<h2>${esc(f.l)}</h2>${all.length > 6 ? '<input class="sr" type="search" placeholder="Search name or date" aria-label="Search">' : ''}${f.req ? '' : '<button type="button" class="li pi" data-id=""><span class="x">No event</span></button>'}<div class="ls" data-l>${list('')}</div><div class="ft"><button type="button" class="btn" data-x>Close</button></div>`, e => { const b = e.target.closest('[data-id]'); if (b) { d.close(); done(all.find(x => x.id === b.dataset.id)); } });
+  const q = $('.sr', d); if (q) q.oninput = () => $('[data-l]', d).innerHTML = list(q.value.trim().toLowerCase());
+}
+
 /* Form: fields = [{k, l, t, o, show, req, half, hint, list}]. Money is typed in rupees and returned in paise. */
 export function form({ title, sub = '', fields, v = {}, info, save, yes = 'Save', extra = '', onExtra }) {
   const id = k => 'f_' + k;
@@ -27,12 +35,14 @@ export function form({ title, sub = '', fields, v = {}, info, save, yes = 'Save'
     const val = v[f.k] ?? f.def ?? '', at = `id="${id(f.k)}" name="${f.k}"`, h = f.hint ? `<small>${esc(f.hint)}</small>` : '', L = o => (typeof o === 'function' ? o(v) : o).map(x => Array.isArray(x) ? x : [x, x]);
     if (f.t === 'seg') return `<fieldset class="f${f.half ? ' h' : ''}" data-f="${f.k}" style="border:0;padding:0;margin:0"><legend style="padding:0;margin-bottom:5px">${esc(f.l)}</legend><div class="sg">${L(f.o).map(([a, b]) => `<label><input type="radio" name="${f.k}" value="${esc(a)}"${String(val) === String(a) ? ' checked' : ''}><span>${esc(b)}</span></label>`).join('')}</div>${h}</fieldset>`;
     if (f.t === 'check') return `<label class="fck" data-f="${f.k}"><input type="checkbox" ${at}${val ? ' checked' : ''}><span>${esc(f.l)}${h ? '<br>' + h : ''}</span></label>`;
+    if (f.t === 'pick') { const it = f.o().find(x => x.id === val); return `<div class="f" data-f="${f.k}"><span id="n_${f.k}">${esc(f.l)}</span><input type="hidden" ${at} value="${esc(val)}"><button type="button" class="pk" data-pk="${f.k}" aria-labelledby="n_${f.k} v_${f.k}"><span id="v_${f.k}">${pickIn(it)}</span></button>${h}</div>`; }
     const inp = f.t === 'select' ? `<select ${at}><option value="">Choose</option>${L(f.o).map(([a, b]) => `<option value="${esc(a)}"${String(val) === String(a) ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`
       : f.t === 'area' ? `<textarea ${at}>${esc(val)}</textarea>`
       : `<input ${at} autocomplete="off" ${f.t === 'money' ? 'inputmode="decimal"' : f.t === 'num' ? 'inputmode="numeric"' : f.t === 'tel' ? 'type="tel"' : ['date', 'time', 'email'].includes(f.t) ? `type="${f.t}"` : ''} value="${esc(f.t === 'money' ? (val ? inR0(val) : '') : val)}"${f.list ? ` list="l_${f.k}"` : ''}>${f.list ? `<datalist id="l_${f.k}">${L(f.list).map(([a]) => `<option value="${esc(a)}">`).join('')}</datalist>` : ''}`;
     return `<label class="f${f.half ? ' h' : ''}" data-f="${f.k}"><span>${esc(f.l)}${f.t === 'money' ? ' (₹)' : ''}</span>${inp}${h}</label>`;
   };
   const d = sheet(`<h2>${esc(title)}</h2>${sub ? `<p class="m">${esc(sub)}</p>` : ''}${fields.map(one).join('')}<div class="if"></div><p class="er" role="alert"></p><div class="ft"><button type="button" class="btn" data-x>Cancel</button>${extra}<button type="button" class="btn p" data-s>${esc(yes)}</button></div>`, async (e, D) => {
+    const pk = e.target.closest('[data-pk]'); if (pk) { const f = fields.find(x => x.k === pk.dataset.pk), el = $('#' + id(f.k), D); return choose(f, el.value, x => { el.value = x?.id || ''; $('#v_' + f.k, D).innerHTML = pickIn(x); el.dispatchEvent(new Event('input', { bubbles: true })); pk.focus(); }); }
     if (onExtra && e.target.closest('[data-e]')) return onExtra(D, read());
     if (!e.target.closest('[data-s]') || busy) return; const x = read(), b = $('[data-s]', D);
     const miss = fields.find(f => f.req && vis(f, x) && (x[f.k] === '' || x[f.k] === 0 || x[f.k] == null)); const bad = t => { $('.er', D).textContent = t; $('.er', D).scrollIntoView({ block: 'center' }); };
