@@ -1,11 +1,9 @@
 {
-  "version": "1.1.0",
-  "date": "26 Dec 2026",
+  "version": "1.2.0",
+  "date": "27 Dec 2026",
   "notes": [
-    "Calendar on Home with event dates in red",
-    "Ledger with profit or loss in every event",
-    "Profit and loss tab in Reports",
-    "Balance shown when choosing an event",
-    "Cash can be moved from the locker, safe and bank"
+    "New look, with your next event and a mandap on Home",
+    "A marigold garland shows how much each customer has paid",
+    "Clearer lists, reports and menu"
   ]
 }
