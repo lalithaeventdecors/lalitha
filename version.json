@@ -1,9 +1,9 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "date": "27 Dec 2026",
   "notes": [
-    "New look, with your next event and a mandap on Home",
-    "A marigold garland shows how much each customer has paid",
-    "Clearer lists, reports and menu"
+    "Google Calendar on Home",
+    "Turn a Google Calendar entry into a booking",
+    "Tapping a date on the calendar lists its events properly again"
   ]
 }

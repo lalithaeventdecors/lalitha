@@ -4,8 +4,8 @@ import { wantedItems, inboxWrites, stateFrom } from './calc.js';
 
 export const OWNERS = ['lalithaeventdecors@gmail.com'];
 export const OPEN = ['customers', 'events', 'reqs', 'tasks', 'vendors', 'settings'];
-export const MONEY = ['money', 'quotes', 'payments', 'vendorPays', 'vplPays', 'vendorJobs', 'cashMoves', 'syncState'];
-const MAPS = ['money', 'syncState', 'settings'];
+export const MONEY = ['money', 'quotes', 'payments', 'vendorPays', 'vplPays', 'vendorJobs', 'cashMoves', 'syncState', 'gcal'];
+const MAPS = ['money', 'syncState', 'settings', 'gcal'];
 export const isSetUp = () => EVENTS.apiKey && !EVENTS.apiKey.startsWith('PASTE') || !!window.__TEST;
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const blank = () => Object.fromEntries([...OPEN, ...MONEY, 'members'].map(c => [c, MAPS.includes(c) ? {} : []]));

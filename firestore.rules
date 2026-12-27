@@ -38,6 +38,9 @@ service cloud.firestore {
     match /vendorJobs/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped(); }
     match /syncState/{id} { allow read: if canMoney(); allow create, update: if isOwner(); }
 
+    // Events copied from Google Calendar. Not shown to staff, because titles may have amounts.
+    match /gcal/{id} { allow read: if canMoney(); allow write: if isOwner(); }
+
     // History can be added to, never changed.
     match /log/{id} { allow read: if canMoney(); allow create: if canPlan() && request.resource.data.by == me(); }
 

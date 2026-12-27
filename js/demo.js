@@ -25,3 +25,8 @@ export function seed() {
     vendorPays: [{ id: 'vp1', eventId: 'e1', vendorId: 'v1', date: day(-2), mode: 'cash', amt: R(15000), from: 'p:Father', status: 'ok' }],
     vplPays: [], cashMoves: [], syncState: {} } };
 }
+// Made-up Google Calendar entries for practice mode.
+export const google = () => [
+  { id: 'g1', t: 'Practice - Site visit, Kiran family', d: day(2), to: day(2), tm: '11:00', loc: 'Gajuwaka' },
+  { id: 'g2', t: 'Housewarming - Practice – Sita Devi', d: day(5), to: day(5), tm: '07:00', loc: 'Kurmannapalem' },
+  { id: 'g3', t: 'Practice - Lakshmi wedding, 2 days', d: day(16), to: day(17), tm: '', loc: 'Anakapalle' }];

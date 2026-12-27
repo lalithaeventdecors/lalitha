@@ -68,6 +68,20 @@ In the app: **More > People > Add person**. Then send them the website address.
 1. Sign in with a Gmail address that is **not** on the list. It must say "No access yet".
 2. Sign in as a **Staff** person. No amounts should show anywhere.
 
+## 9. Show your Google Calendar on Home
+Do this after step 3.
+
+1. Open https://console.cloud.google.com/apis/library/calendar-json.googleapis.com, choose the `lalitha-events` project, and press **Enable**.
+2. Open https://console.cloud.google.com/auth/scopes and choose the same project. Press **Add or remove scopes**, tick `calendar.events.readonly` and `calendar.calendarlist.readonly`, then press **Update** and **Save**.
+3. Open https://console.cloud.google.com/auth/audience. The publishing status should be **In production**.
+4. In the app, sign in as **lalithaeventdecors@gmail.com** and press **Connect Google Calendar** on Home. Tick both calendar boxes.
+
+Google may say it has not verified this app, because the app is only for your family. Check that the address is yours, then press **Advanced** and continue. Only the owner sees this.
+
+The app can only read the calendar. Press **Refresh** on Home when you open the app to bring in new entries. After that it updates by itself for about an hour. Managers and View only people see the entries too. Staff do not.
+
+If you already published `firestore.rules` before 27-12-2026, publish the new text again.
+
 ## Good to know
 - Items are sent to the other apps from the owner's phone or computer. If a manager adds a payment, it shows "Not sent" until the owner next opens the app.
 - Download a backup now and then: **More > Settings > Backup**. Keep it private. Never put it in this repository, because anyone can see this repository.
