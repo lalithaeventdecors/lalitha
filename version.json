@@ -1,9 +1,7 @@
 {
-  "version": "1.3.0",
-  "date": "27 Dec 2026",
+  "version": "1.3.1",
+  "date": "29 Dec 2026",
   "notes": [
-    "Google Calendar on Home",
-    "Turn a Google Calendar entry into a booking",
-    "Tapping a date on the calendar lists its events properly again"
+    "Connected to the real database: sign in with Google to start"
   ]
 }

@@ -1,13 +1,13 @@
 // Which databases this app talks to. These values are not secret: firestore.rules decides who can read or change data.
-// STEP FOR YOU: fill in "events" after creating the Firebase project (see SETUP.md, step 2).
+// EVENTS is this app's own Firebase project, lalitha-events.
 export const EVENTS = {
-  apiKey: 'PASTE_HERE',
-  authDomain: 'PASTE_HERE',
-  projectId: 'PASTE_HERE',
-  appId: 'PASTE_HERE'
+  apiKey: 'AIzaSyBxr2T9cOKPwhWh6eiM0UOsFDuczTF2Ugw',
+  authDomain: 'lalitha-events.firebaseapp.com',
+  projectId: 'lalitha-events',
+  appId: '1:236656398111:web:6a093b5985b9da744c2a2a'
 };
 // The new project's Google web client ID (SETUP.md, step 3). It ends in .apps.googleusercontent.com
-export const GOOGLE_CLIENT_ID = 'PASTE_HERE';
+export const GOOGLE_CLIENT_ID = '236656398111-s8oqqkqeo8kshg7onqsbpciefnh1vle2.apps.googleusercontent.com';
 
 // The three apps you already run.
 export const TARGETS = {
@@ -17,4 +17,4 @@ export const TARGETS = {
 };
 // These Gmail addresses may send items to the other apps. The same list is in each app's rules.
 export const SENDERS = ['lalithaeventdecors@gmail.com'];
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';

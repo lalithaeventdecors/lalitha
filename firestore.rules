@@ -7,7 +7,7 @@ service cloud.firestore {
     function me() { return request.auth.token.email.lower(); }
     function isOwner() { return signedIn() && me() == 'lalithaeventdecors@gmail.com'; }
     function role() { return get(/databases/$(database)/documents/members/$(me())).data.role; }
-    function hasRole(list) { return isOwner() || (signedIn() && role() in list); }
+    function hasRole(roles) { return isOwner() || (signedIn() && role() in roles); }
     function canRead() { return hasRole(['manager', 'staff', 'view']); }
     function canPlan() { return hasRole(['manager', 'staff']); }
     function canMoney() { return hasRole(['manager', 'view']); }
