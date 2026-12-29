@@ -1,10 +1,12 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "date": "29 Dec 2026",
   "notes": [
-    "Vendor and VPL cash payments ask if the cash came from the House locker, and MyHouse is told",
-    "Nine themes under Settings, with Lalitha red glass first",
-    "The picture on Home changes with the type of event",
-    "Smaller spacing, so more fits on the screen"
+    "Payments now shows everything: received, paid out and cash moved",
+    "A tick shows after every payment you save",
+    "Smoother movement between pages, on phones and iPads too",
+    "Version and Check for updates at the top",
+    "Choose what is in the menu under Customise",
+    "New theme: Ocean Glass"
   ]
 }
