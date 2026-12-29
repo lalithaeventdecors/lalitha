@@ -60,22 +60,10 @@ export const empty = (t, s, b = '') => `<div class="em"><b>${esc(t)}</b><span>${
 /* ---- drawings ---- */
 // A marigold: two rings of petals and a heart. a = outer colour, b = inner colour.
 const ring = (n, d, r, x, y) => Array.from({ length: n }, (_, i) => { const t = i / n * 6.2832; return `<circle cx="${(x + d * Math.cos(t)).toFixed(1)}" cy="${(y + d * Math.sin(t)).toFixed(1)}" r="${r}"/>`; }).join('');
-const marigold = (x, y, k = 1, a = '#ee8a12', b = '#f9b62e') => `<g fill="${a}">${ring(9, 5 * k, 2.6 * k, x, y)}</g><g fill="${b}">${ring(7, 2.7 * k, 2.2 * k, x, y)}</g><circle cx="${x}" cy="${y}" r="${1.7 * k}" fill="#c9600c"/>`;
+export const marigold = (x, y, k = 1, a = '#ee8a12', b = '#f9b62e') => `<g fill="${a}">${ring(9, 5 * k, 2.6 * k, x, y)}</g><g fill="${b}">${ring(7, 2.7 * k, 2.2 * k, x, y)}</g><circle cx="${x}" cy="${y}" r="${1.7 * k}" fill="#c9600c"/>`;
 // Garland of 12 flowers. One opens for each twelfth of the amount received.
 export function garland(got, total) {
   const f = total > 0 ? got / total : 0, n = got >= total && total > 0 ? 12 : Math.min(11, Math.max(got > 0 ? 1 : 0, Math.floor(f * 12))), X = i => 10 + i * 25.45, Y = i => 9 + 9 * Math.sin((i % 4) / 3 * Math.PI) * (1);
   let d = `M${X(0)} ${Y(0)}`; for (let i = 1; i < 12; i++) d += ` L${X(i).toFixed(1)} ${Y(i).toFixed(1)}`;
   return `<svg class="gar" viewBox="0 0 300 28" role="img" aria-label="${Math.round(Math.max(0, f) * 100)}% received"><path class="st" d="${d}"/>${Array.from({ length: 12 }, (_, i) => i < n ? marigold(+X(i).toFixed(1), +Y(i).toFixed(1), 1.12) : `<circle class="of" cx="${X(i).toFixed(1)}" cy="${Y(i).toFixed(1)}" r="5"/>`).join('')}</svg>`;
-}
-// The mandap on Home: canopy, tied drapes, flower strings, lamps and steps.
-export function mandap() {
-  const str = (x, y0, n, k = .62) => `<path d="M${x} ${y0 - 6}V${y0 + n * 8}" stroke="#f9d99a" stroke-width=".6"/>` + Array.from({ length: n }, (_, i) => marigold(x, y0 + i * 8.4, k, i % 3 === 2 ? '#fff1d6' : '#ee8a12', i % 3 === 2 ? '#ffffff' : '#f9b62e')).join('');
-  const lamp = x => `<path d="M${x - 7} 216q7 9 14 0z" fill="#c98a2b"/><path d="M${x} 203q4.600 7 0 12q-4.600-5 0-12z" fill="#ffd772"/>`;
-  const drape = m => `<g${m ? ' transform="translate(240 0) scale(-1 1)"' : ''}><path d="M38 66H92C90 104 72 128 50 138C52 166 50 190 54 208H36z" fill="#c40b12"/><path d="M50 66C50 98 46 122 41 137M64 66C62 100 54 124 45 137M79 66C75 102 61 126 48 138" stroke="#8d060c" stroke-width="1.600" fill="none"/><path d="M41 144q2 32 0 62M47 144q2 32 1 62" stroke="#8d060c" stroke-width="1.300" fill="none"/><path d="M35 136q8 6 18 1l-1 8q-9 3-17-1z" fill="#f2a20c"/></g>`;
-  const post = x => `<rect x="${x}" y="62" width="9" height="148" fill="#ecd3a4"/><rect x="${x + 6}" y="62" width="3" height="148" fill="#cfae74"/><rect x="${x - 2}" y="204" width="13" height="7" fill="#cfae74"/><rect x="${x - 2}" y="60" width="13" height="6" fill="#cfae74"/>`;
-  return `<svg class="sc" viewBox="0 0 240 240" aria-hidden="true"><rect x="38" y="62" width="164" height="148" fill="#083f40"/>${[78, 92, 106, 120, 134, 148, 162].map((x, i) => str(x, 76, [5, 7, 8, 9, 8, 7, 5][i])).join('')}
-  <path d="M92 210v-26q0-6 6-6h44q6 0 6 6v26z" fill="#a8741f"/><path d="M98 196h44v14H98z" fill="#c40b12"/><path d="M102 178q0-22 18-26q18 4 18 26z" fill="#c98a2b"/><path d="M108 178q0-14 12-17q12 3 12 17z" fill="#8d060c"/>
-  ${drape()}${drape(1)}${post(30)}${post(201)}<path d="M24 62Q32 30 120 22Q208 30 216 62z" fill="#c40b12"/><path d="M66 31Q58 44 56 62M94 25Q90 42 89 62M146 25Q150 42 151 62M174 31Q182 44 184 62" stroke="#8d060c" stroke-width="1.600" fill="none"/><path d="M24 62H216V68${Array.from({ length: 12 }, (_, i) => `a8 8 0 0 1-16 0`).join('')}z" fill="#f2a20c"/>
-  <path d="M116 22l4-12l4 12z" fill="#c98a2b"/><circle cx="120" cy="9" r="4" fill="#f2c76a"/>${Array.from({ length: 13 }, (_, i) => marigold(24 + i * 16, 62, .7)).join('')}
-  <rect x="16" y="210" width="208" height="10" fill="#ecd3a4"/><rect x="4" y="220" width="232" height="10" fill="#dcbf87"/><rect x="-10" y="230" width="260" height="12" fill="#cfae74"/>${lamp(66)}${lamp(174)}</svg>`;
 }
