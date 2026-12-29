@@ -1,8 +1,8 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "date": "29 Dec 2026",
   "notes": [
-    "New Customise page under More: change the names, modes of payment and Paid by choices",
-    "Someone else is now called Other"
+    "You can add another owner under People who can sign in",
+    "For cash payments, choose House locker or Safe and it is sent to MyHouse too"
   ]
 }

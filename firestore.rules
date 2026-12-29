@@ -1,11 +1,11 @@
 rules_version = '2';
 // Lalitha Events. Paste all of this into Firebase > Firestore Database > Rules, then press Publish.
-// The owner below always has full access. Everyone else is on the "members" list, which the owner edits inside the app.
+// The owner below always has full access and can't be removed. Everyone else, extra owners included, is on the "members" list, which the owner edits inside the app.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
     function me() { return request.auth.token.email.lower(); }
-    function isOwner() { return signedIn() && me() == 'lalithaeventdecors@gmail.com'; }
+    function isOwner() { return signedIn() && (me() == 'lalithaeventdecors@gmail.com' || role() == 'owner'); }
     function role() { return get(/databases/$(database)/documents/members/$(me())).data.role; }
     function hasRole(roles) { return isOwner() || (signedIn() && role() in roles); }
     function canRead() { return hasRole(['manager', 'staff', 'view']); }
@@ -47,7 +47,7 @@ service cloud.firestore {
     match /members/{mail} {
       allow get: if signedIn() && (mail == me() || isOwner());
       allow list: if isOwner();
-      allow create, update: if isOwner() && mail == mail.lower() && request.resource.data.role in ['manager', 'staff', 'view'];
+      allow create, update: if isOwner() && mail == mail.lower() && request.resource.data.role in ['owner', 'manager', 'staff', 'view'];
       allow delete: if isOwner();
     }
   }
