@@ -1,9 +1,8 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "date": "29 Dec 2026",
   "notes": [
-    "Add people from Settings and send them the link",
-    "Changes from other phones show as soon as you open the app",
-    "Update messages come within a minute"
+    "New Customise page under More: change the names, modes of payment and Paid by choices",
+    "Someone else is now called Other"
   ]
 }

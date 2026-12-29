@@ -1,5 +1,5 @@
 // Keeps the app files on the phone so it opens without internet. Records are kept by Firestore, not here.
-const C = 'le-1.4.0', FILES = ['./', 'index.html', 'app.css', 'js/app.js', 'js/ui.js', 'js/calc.js', 'js/store.js', 'js/files.js', 'js/gcal.js', 'js/config.js', 'js/demo.js', 'lib/firebase.js', 'lib/jspdf.umd.min.js', 'lib/html2canvas.min.js', 'icons/logo.png', 'icons/icon-192.png', 'manifest.webmanifest', ...['Light', 'Regular', 'Medium', 'Bold'].map(x => `fonts/Ubuntu-${x}.woff2`)];
+const C = 'le-1.5.0', FILES = ['./', 'index.html', 'app.css', 'js/app.js', 'js/ui.js', 'js/calc.js', 'js/store.js', 'js/files.js', 'js/gcal.js', 'js/config.js', 'js/demo.js', 'lib/firebase.js', 'lib/jspdf.umd.min.js', 'lib/html2canvas.min.js', 'icons/logo.png', 'icons/icon-192.png', 'manifest.webmanifest', ...['Light', 'Regular', 'Medium', 'Bold'].map(x => `fonts/Ubuntu-${x}.woff2`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('le-') && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {
