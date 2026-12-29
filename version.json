@@ -1,7 +1,9 @@
 {
-  "version": "1.3.1",
+  "version": "1.4.0",
   "date": "29 Dec 2026",
   "notes": [
-    "Connected to the real database: sign in with Google to start"
+    "Add people from Settings and send them the link",
+    "Changes from other phones show as soon as you open the app",
+    "Update messages come within a minute"
   ]
 }
