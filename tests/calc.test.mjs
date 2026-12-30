@@ -66,3 +66,7 @@ test('hall booking form goes to the hall app only when filled, and clashes are f
   const D = base(); D.money.e.hall = { custRent: R(250000), bank: 0, pct: 0, cash: 0 }; const w = () => C.wantedItems(D).find(x => x.target === 'vpl').data.event; a.equal('book' in w(), false);
   D.money.e.book = { no: '84', from: '2027-01-06', to: '2027-01-07', email: '', gst: R(18), idType: 'Other', idOther: 'Passport', idNo: 'X1' }; a.deepEqual(w().book, { ...(D.customers[0].address ? { address: D.customers[0].address } : {}), from: '2027-01-06', gst: 18, idNo: 'X1', idType: 'Passport', no: '84', to: '2027-01-07' });
   D.events.push({ id: 'z', customerId: 'c', date: '2027-01-07', status: 'Confirmed' }); D.money.z = { hall: {} }; a.deepEqual(C.hallClash(D, 'z', '2027-01-07', '2027-01-08').map(e => e.id), ['e']); a.equal(C.hallClash(D, 'z', '2027-01-08', '2027-01-08').length, 0); });
+
+test('hall rent with GST from the customer leaves nothing short', () => {
+  const D = base(); D.money.e.hall = { custRent: R(193000), custGst: '1', bank: R(100000), pct: 18, cash: R(75000) }; const h = C.eventMoney('e', D).hall; a.deepEqual([h.custBase, h.custGst, h.custRent, h.margin], [R(175000), R(18000), R(193000), 0]);
+  D.money.e.book = { no: '1' }; const v = C.wantedItems(D).find(x => x.target === 'vpl').data.event; a.deepEqual([v.custRent, v.book.gst], [193000, 18000]); });

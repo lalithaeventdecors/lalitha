@@ -31,6 +31,9 @@ export function billOf(g) {
   return { amount: g.amount, taxable, gst: total - taxable, total, set: true, incl: !!g.incl, rate: r };
 }
 
+// Hall rent from the customer: when they also pay the GST on VPL's bank part, custRent is the full amount with that GST.
+export const hallGst = h => h?.custGst === '1' ? Math.round((h.bank || 0) * (+h.pct || 0) / 100) : 0;
+
 /* ---- everything about one event ---- */
 export function eventMoney(eid, D, approved = {}) {
   const m = D.money[eid] || {}, pays = D.payments.filter(p => p.eventId === eid), live = pays.filter(counted);
@@ -64,7 +67,7 @@ export function eventMoney(eid, D, approved = {}) {
   return {
     agreed, agreed0: m.agreed || 0, changes, incl: !!m.incl, finalised: !!m.agreed, gstExtra, payable, bill, billed, unbilled: Math.max(0, agreed - billed),
     received: decor, balance: payable - decor, by, byMode, acct, overBill: bill.set && acct > bill.total, needBill: acct > 0 && !bill.set, cheques,
-    hall: { on: !!m.hall, custRent, received: hallGot, due: custRent - hallGot, vplRent, vplPaid: direct + ours, vplDirect: direct, vplDue: vplRent - direct - ours, margin: custRent - vplRent },
+    hall: { on: !!m.hall, custRent, custGst: hallGst(h), custBase: custRent - hallGst(h), received: hallGot, due: custRent - hallGot, vplRent, vplPaid: direct + ours, vplDirect: direct, vplDue: vplRent - direct - ours, margin: custRent - vplRent },
     vendors, vendorCost, vendorDue: sum(vendors, x => x.due), decorProfit: payable - bill.gst - vendorCost
   };
 }
@@ -98,8 +101,8 @@ export function profit(m, cancelled) {
 /* ---- hall booking form ---- */
 export const sideWord = { groom: 'Groom', bride: 'Bride' };
 // Only what was filled in, with the keys in order, so nothing is sent again unless something changed.
-export function bookData(b, c) {
-  if (!b) return null; const o = { ...b, address: c?.address || '', gst: b.gst ? toR(b.gst) : '', idType: b.idType === 'Other' ? b.idOther || 'Other' : b.idType }; for (const k of ['idOther', 'history']) delete o[k];
+export function bookData(b, c, h) {
+  if (!b) return null; const o = { ...b, address: c?.address || '', gst: toR(hallGst(h) || b.gst || 0) || '', idType: b.idType === 'Other' ? b.idOther || 'Other' : b.idType }; for (const k of ['idOther', 'history']) delete o[k];
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v).sort((x, y) => x[0] < y[0] ? -1 : 1));
 }
 // Other hall bookings that need the hall on the same days
@@ -201,7 +204,7 @@ export function wantedItems(D) {
         });
       }
       for (const p of D.vplPays.filter(p => p.eventId === e.id && counted(p)).sort(byId)) payments.push({ id: 'evt-' + p.id, date: effDate(p), mode: p.mode, amount: toR(p.amt), ref: p.mode === 'cheque' ? p.cheque?.no || '' : p.ref || '', chequeDate: p.mode === 'cheque' ? p.cheque?.date || '' : '', bankName: '', note: [placeName(p.from), p.note].filter(Boolean).join(', ') });
-      out.push({ target: 'vpl', id: 'hall-' + e.id, eventId: e.id, op: 'save', data: { event: { date: e.hallDate || e.date || '', name: who.name, phone: who.mobile, place: 'Green City Function Hall', type: e.occasion || '', note: '', status: VST(e.status), custRent: toR(m.hall.custRent), bank: toR(m.hall.bank), pct: +m.hall.pct || 0, cash: toR(m.hall.cash), ...(m.book ? { book: bookData(m.book, cust[e.customerId]) } : {}) }, receipts: receipts.filter(r => r.amount > 0), payments: payments.filter(r => r.amount > 0) } });
+      out.push({ target: 'vpl', id: 'hall-' + e.id, eventId: e.id, op: 'save', data: { event: { date: e.hallDate || e.date || '', name: who.name, phone: who.mobile, place: 'Green City Function Hall', type: e.occasion || '', note: '', status: VST(e.status), custRent: toR(m.hall.custRent), bank: toR(m.hall.bank), pct: +m.hall.pct || 0, cash: toR(m.hall.cash), ...(m.book ? { book: bookData(m.book, cust[e.customerId], m.hall) } : {}) }, receipts: receipts.filter(r => r.amount > 0), payments: payments.filter(r => r.amount > 0) } });
     }
   }
   // MyHouse: cash taken home, taken out of home, or moved between the locker and the safe
