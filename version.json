@@ -1,9 +1,7 @@
 {
-  "version": "1.10.0",
+  "version": "1.10.1",
   "date": "30 Dec 2026",
   "notes": [
-    "New Ledger for each event: profit or loss, every payment and what is still left, on one page",
-    "Cancelled payments and cash moved between our own people are shown separately",
-    "The Ledger PDF has the same new design"
+    "Gets this device ready for the app's new web address"
   ]
 }

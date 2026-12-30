@@ -17,4 +17,4 @@ export const TARGETS = {
 };
 // These Gmail addresses may send items to the other apps. The same list is in each app's rules.
 export const SENDERS = ['lalithaeventdecors@gmail.com'];
-export const VERSION = '1.10.0';
+export const VERSION = '1.10.1';
