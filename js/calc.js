@@ -95,6 +95,15 @@ export function profit(m, cancelled) {
   return { decor, gst, hallIn, vendor, vpl, income, expense, profit: income - expense, partial: so };
 }
 
+/* ---- one table: the full amount, what is done so far, and what is left ---- */
+export function plTable(m, p, cancelled) {
+  const row = (k, name, full, done) => ({ k, name, full, done, left: full - done }), h = m.hall;
+  const inn = [row('decor', '', p.decor, m.received), p.gst && row('gst', '', -p.gst, 0), (p.hallIn || h.received) && row('hall', '', p.hallIn, h.received)].filter(Boolean);
+  const out = [...m.vendors.map(v => row('vendor', v.id, cancelled ? v.paid : v.cost, v.paid)), (p.vpl || h.vplPaid) && row('vpl', '', p.vpl, h.vplPaid)].filter(Boolean);
+  const tot = L => row('t', '', sum(L, x => x.full), sum(L, x => x.done)), a = tot(inn), b = tot(out);
+  return { inn, out, inT: a, outT: b, res: row('r', '', a.full - b.full, a.done - b.done) };
+}
+
 /* ---- cash trail: where every rupee of cash is now ---- */
 export function cashTrail(D) {
   const L = [], add = (date, from, to, amt, what, eventId, id) => amt && L.push({ date, from, to, amt, what, eventId, id });

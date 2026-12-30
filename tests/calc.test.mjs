@@ -42,3 +42,8 @@ test('ledger and profit agree when all is received and paid', () => {
   D.vendorPays.push({ id: 'x', eventId: 'e', vendorId: 'v', amt: R(40000), date: '2026-12-26', mode: 'cash', from: 'p:F' }); D.vplPays.push({ id: 'y', eventId: 'e', amt: R(118000), date: '2026-12-26', mode: 'neft', from: 'bank' });
   const l = C.ledger('e', D), p = C.profit(C.eventMoney('e', D)); a.deepEqual([l.cr, l.dr, l.bal], [R(450000), R(253000), R(197000)]); a.equal(l.rows.length, 8); a.equal(l.rows.at(-1).bal, l.bal); a.equal(p.profit, l.bal - R(18000)); });
 test('loss, not finalised, and cancelled', () => { const D = base(); D.vendorJobs.push({ id: 'j', eventId: 'e', vendorId: 'v', agreed: R(600000) }); let p = C.profit(C.eventMoney('e', D)); a.equal(p.profit, R(500000 - 18000 - 600000)); D.money.e = {}; D.payments.push(pay('1', 'upi', [{ for: 'decor', to: 'acct', amt: R(10) }])); p = C.profit(C.eventMoney('e', D)); a.equal(p.partial, true); a.equal(p.decor, R(10)); a.equal(C.profit(C.eventMoney('e', D), true).profit, R(10)); });
+
+test('ledger table: full, done and left add up, and match the ledger and the profit', () => {
+  const D = base(), m = C.eventMoney('e', D), p = C.profit(m), T = C.plTable(m, p), L = C.ledger('e', D);
+  a.equal(T.res.full, p.profit); a.equal(T.res.done, L.bal); a.equal(T.inT.full, p.income); a.equal(T.outT.full, p.expense); a.equal(T.res.full, T.res.done + T.res.left);
+});

@@ -1,9 +1,9 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
   "date": "30 Dec 2026",
   "notes": [
-    "Pay vendor now starts with whose cash it is, and shows what each person has",
-    "Record cash given to someone and what they paid in one form",
-    "A vendor payment can have no event. It counts as a general expense"
+    "New Ledger for each event: profit or loss, every payment and what is still left, on one page",
+    "Cancelled payments and cash moved between our own people are shown separately",
+    "The Ledger PDF has the same new design"
   ]
 }
