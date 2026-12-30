@@ -1,12 +1,9 @@
 {
-  "version": "1.8.0",
-  "date": "29 Dec 2026",
+  "version": "1.9.0",
+  "date": "30 Dec 2026",
   "notes": [
-    "Payments now shows everything: received, paid out and cash moved",
-    "A tick shows after every payment you save",
-    "Smoother movement between pages, on phones and iPads too",
-    "Version and Check for updates at the top",
-    "Choose what is in the menu under Customise",
-    "New theme: Ocean Glass"
+    "Pay vendor now starts with whose cash it is, and shows what each person has",
+    "Record cash given to someone and what they paid in one form",
+    "A vendor payment can have no event. It counts as a general expense"
   ]
 }
