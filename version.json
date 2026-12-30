@@ -1,8 +1,9 @@
 {
-  "version": "1.12.1",
+  "version": "1.13.0",
   "date": "30 Dec 2026",
   "notes": [
-    "Hall rent has With GST and Without GST, for when the customer also pays the GST",
-    "The booking form PDF shows the rent, GST and total"
+    "Hall rent: mark the rent as received from the customer and as paid to VPL",
+    "The bank part with GST and the cash part are filled in for you",
+    "Switch off is now called Remove hall"
   ]
 }

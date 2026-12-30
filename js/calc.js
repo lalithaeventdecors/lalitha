@@ -98,6 +98,14 @@ export function profit(m, cancelled) {
   return { decor, gst, hallIn, vendor, vpl, income, expense, profit: income - expense, partial: so };
 }
 
+/* ---- hall rent still to come in and go out, split into the bank part and the cash part ---- */
+export function hallLeft(eid, D) {
+  const h = D.money[eid]?.hall || {}, m = eventMoney(eid, D).hall, gst = Math.round((h.bank || 0) * (+h.pct || 0) / 100), non = p => p.mode !== 'cash';
+  const live = D.payments.filter(p => p.eventId === eid && counted(p)), got = f => sum(live.filter(non), p => parts(p, x => x.for === 'hall' && f(x)));
+  const split = (due, full, done) => { due = Math.max(0, due); const bank = Math.min(due, Math.max(0, full - done)); return { due, bank, cash: due - bank }; };
+  return { cust: split(m.due, (h.bank || 0) + hallGst(h), got(() => true)), vpl: split(m.vplDue, (h.bank || 0) + gst, got(x => x.to === 'vpl') + sum(D.vplPays.filter(p => p.eventId === eid && counted(p) && non(p)), p => p.amt)) };
+}
+
 /* ---- hall booking form ---- */
 export const sideWord = { groom: 'Groom', bride: 'Bride' };
 // Only what was filled in, with the keys in order, so nothing is sent again unless something changed.

@@ -70,3 +70,8 @@ test('hall booking form goes to the hall app only when filled, and clashes are f
 test('hall rent with GST from the customer leaves nothing short', () => {
   const D = base(); D.money.e.hall = { custRent: R(193000), custGst: '1', bank: R(100000), pct: 18, cash: R(75000) }; const h = C.eventMoney('e', D).hall; a.deepEqual([h.custBase, h.custGst, h.custRent, h.margin], [R(175000), R(18000), R(193000), 0]);
   D.money.e.book = { no: '1' }; const v = C.wantedItems(D).find(x => x.target === 'vpl').data.event; a.deepEqual([v.custRent, v.book.gst], [193000, 18000]); });
+
+test('hall rent left, split into bank and cash', () => {
+  const D = base(); D.money.e.hall = { custRent: R(193000), custGst: '1', bank: R(100000), pct: 18, cash: R(75000) }; const f = () => { const l = C.hallLeft('e', D); return [l.cust.bank, l.cust.cash, l.vpl.bank, l.vpl.cash].map(x => x / 100); };
+  a.deepEqual(f(), [118000, 75000, 118000, 75000]); D.payments.push(pay('a', 'cash', [{ for: 'hall', to: 'vpl', amt: R(50000) }])); a.deepEqual(f(), [118000, 25000, 118000, 25000]);
+  D.payments.push(pay('b', 'neft', [{ for: 'hall', to: 'person', person: 'F', amt: R(118000) }])); a.deepEqual(f(), [0, 25000, 118000, 25000]); D.payments.push(pay('c', 'upi', [{ for: 'hall', to: 'person', person: 'F', amt: R(25000) }])); a.deepEqual(f(), [0, 0, 118000, 25000]); });
