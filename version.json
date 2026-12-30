@@ -1,8 +1,9 @@
 {
-  "version": "1.11.0",
+  "version": "1.12.0",
   "date": "30 Dec 2026",
   "notes": [
-    "Each event in the list shows a picture of its type, such as Reception or Wedding",
-    "New Staff section for the owner: salaries, advances, leave, monthly status and a ledger for each person"
+    "Hall booking form with the same details as the paper form: check in, check out, sumuhurtham, address, ID proof and more",
+    "Print it as a PDF or send it to the customer. The hall app gets the same details",
+    "A warning shows when the hall is already booked on those days"
   ]
 }

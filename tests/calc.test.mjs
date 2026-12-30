@@ -61,3 +61,8 @@ test('staff: old advance, advance bigger than salary, daily wages', () => {
   D = sd({ start: '2026-12-01', pays: [{ from: '2026-12', amt: R(10000) }] }, [{ amt: R(12000), date: '2026-12-10' }]); b = C.staffBook(D.staff[0], D, '2026-12-30'); a.equal(b.bal, -R(12000)); a.equal(b.spare, R(2000)); a.equal(b.months[0].st, 'Paid');
   D = sd({ type: 'day', start: '2026-12-01', pays: [{ from: '2026-12', amt: R(700) }] }, [{ amt: R(3000), date: '2026-12-10' }], [{ id: 's_2026-12', days: 10.5 }]); b = C.staffBook(D.staff[0], D, '2026-12-30'); a.equal(b.bal, R(4350)); a.equal(b.months[0].st, 'Part paid'); });
 test('staff cash leaves the cash trail', () => { const D = base(); D.cashMoves.push({ id: 'm', amt: R(100), date: '2026-12-01', from: 'p:F', to: 'x:staff' }); a.equal(C.cashTrail(D).bal['p:F'], -R(100)); });
+
+test('hall booking form goes to the hall app only when filled, and clashes are found', () => {
+  const D = base(); D.money.e.hall = { custRent: R(250000), bank: 0, pct: 0, cash: 0 }; const w = () => C.wantedItems(D).find(x => x.target === 'vpl').data.event; a.equal('book' in w(), false);
+  D.money.e.book = { no: '84', from: '2027-01-06', to: '2027-01-07', email: '', gst: R(18), idType: 'Other', idOther: 'Passport', idNo: 'X1' }; a.deepEqual(w().book, { ...(D.customers[0].address ? { address: D.customers[0].address } : {}), from: '2027-01-06', gst: 18, idNo: 'X1', idType: 'Passport', no: '84', to: '2027-01-07' });
+  D.events.push({ id: 'z', customerId: 'c', date: '2027-01-07', status: 'Confirmed' }); D.money.z = { hall: {} }; a.deepEqual(C.hallClash(D, 'z', '2027-01-07', '2027-01-08').map(e => e.id), ['e']); a.equal(C.hallClash(D, 'z', '2027-01-08', '2027-01-08').length, 0); });

@@ -95,6 +95,16 @@ export function profit(m, cancelled) {
   return { decor, gst, hallIn, vendor, vpl, income, expense, profit: income - expense, partial: so };
 }
 
+/* ---- hall booking form ---- */
+export const sideWord = { groom: 'Groom', bride: 'Bride' };
+// Only what was filled in, with the keys in order, so nothing is sent again unless something changed.
+export function bookData(b, c) {
+  if (!b) return null; const o = { ...b, address: c?.address || '', gst: b.gst ? toR(b.gst) : '', idType: b.idType === 'Other' ? b.idOther || 'Other' : b.idType }; for (const k of ['idOther', 'history']) delete o[k];
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v).sort((x, y) => x[0] < y[0] ? -1 : 1));
+}
+// Other hall bookings that need the hall on the same days
+export const hallClash = (D, eid, from, to) => D.events.filter(e => e.id !== eid && e.status !== 'Cancelled' && D.money[e.id]?.hall && (D.money[e.id].book?.from || e.date) <= to && (D.money[e.id].book?.to || e.date) >= from);
+
 /* ---- one table: the full amount, what is done so far, and what is left ---- */
 export function plTable(m, p, cancelled) {
   const row = (k, name, full, done) => ({ k, name, full, done, left: full - done }), h = m.hall;
@@ -191,7 +201,7 @@ export function wantedItems(D) {
         });
       }
       for (const p of D.vplPays.filter(p => p.eventId === e.id && counted(p)).sort(byId)) payments.push({ id: 'evt-' + p.id, date: effDate(p), mode: p.mode, amount: toR(p.amt), ref: p.mode === 'cheque' ? p.cheque?.no || '' : p.ref || '', chequeDate: p.mode === 'cheque' ? p.cheque?.date || '' : '', bankName: '', note: [placeName(p.from), p.note].filter(Boolean).join(', ') });
-      out.push({ target: 'vpl', id: 'hall-' + e.id, eventId: e.id, op: 'save', data: { event: { date: e.hallDate || e.date || '', name: who.name, phone: who.mobile, place: 'Green City Function Hall', type: e.occasion || '', note: '', status: VST(e.status), custRent: toR(m.hall.custRent), bank: toR(m.hall.bank), pct: +m.hall.pct || 0, cash: toR(m.hall.cash) }, receipts: receipts.filter(r => r.amount > 0), payments: payments.filter(r => r.amount > 0) } });
+      out.push({ target: 'vpl', id: 'hall-' + e.id, eventId: e.id, op: 'save', data: { event: { date: e.hallDate || e.date || '', name: who.name, phone: who.mobile, place: 'Green City Function Hall', type: e.occasion || '', note: '', status: VST(e.status), custRent: toR(m.hall.custRent), bank: toR(m.hall.bank), pct: +m.hall.pct || 0, cash: toR(m.hall.cash), ...(m.book ? { book: bookData(m.book, cust[e.customerId]) } : {}) }, receipts: receipts.filter(r => r.amount > 0), payments: payments.filter(r => r.amount > 0) } });
     }
   }
   // MyHouse: cash taken home, taken out of home, or moved between the locker and the safe
