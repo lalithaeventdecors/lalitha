@@ -2,10 +2,10 @@
 
 You do this once. Do the steps in order. Use a computer, signed in as **lalithaeventdecors@gmail.com** unless a step says otherwise.
 
-The app opens at **https://lalithaeventdecors.github.io/lalitha/**. Until step 3 is done it offers only **practice mode**, with made-up records.
+The app opens at **https://lalithaeventdecors.github.io/lalithaapp/**. Until step 3 is done it offers only **practice mode**, with made-up records.
 
 ## 1. Put the app online
-1. Open https://github.com/lalithaeventdecors/lalitha, then **Settings > Pages**.
+1. Open https://github.com/lalithaeventdecors/lalithaapp, then **Settings > Pages**.
 2. Under **Branch**, choose `main` and `/ (root)`, then press **Save**.
 3. Wait two minutes and open the address above. Press **Try practice mode**.
 
