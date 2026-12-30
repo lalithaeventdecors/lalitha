@@ -148,3 +148,4 @@ html{-webkit-tap-highlight-color:transparent}main.in1{animation:pg .3s var(--ez)
 .ep{width:60px;height:45px;flex:none;align-self:start;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px var(--bd)}.off .ep{opacity:.5}
 /* staff */
 .bigb b{font-size:1.75rem;line-height:1.15}.li .pls{justify-self:start}
+.nt .btn.p,.nt .btn.p:hover{background:var(--teal);border-color:var(--teal);color:#fff}

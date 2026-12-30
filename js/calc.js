@@ -242,10 +242,15 @@ export function inboxWrites(target, wanted, docs, me, now) {
 }
 
 // The small status label shown beside a payment.
+export const payOf = k => k.replace(/^v?evt-/, '');
 export function statusOf(item, st, payId) {
   if (!item) return null;
   if (item.op === 'hold') return { k: 'hold', t: item.why };
   if (!st) return { k: 'none', t: 'Not sent' };
+  if (st.status === 'approved' && st.hash === item.hash && Object.keys(st.diff || {}).length) {
+    if (!payId) return { k: 'bad', t: st.diff.event ? 'Deleted in the hall app' : 'Different in the hall app' };
+    const v = Object.entries(st.diff).find(([k]) => payOf(k) === payId || payOf(k).startsWith(payId + '-')); if (v) return { k: 'bad', t: v[1] ? 'Changed in the hall app' : 'Deleted in the hall app' };
+  }
   if (payId && st.pays && st.pays[payId] !== undefined && st.pays[payId] === (item.data.payments || []).concat(item.data.receipts || []).find(x => x.id === payId || x.id === 'evt-' + payId)?.amount) return { k: 'ok', t: 'Approved' };
   if (st.hash !== item.hash) return { k: 'none', t: 'Not sent' };
   return st.status === 'approved' ? { k: 'ok', t: 'Approved' } : st.status === 'rejected' ? { k: 'bad', t: 'Rejected' + (st.reason ? ': ' + st.reason : '') } : { k: 'wait', t: 'Waiting' };
@@ -253,5 +258,5 @@ export function statusOf(item, st, payId) {
 export const stateFrom = (target, id, d) => {
   const a = d.applied?.data, pays = {};
   for (const x of [...(a?.payments || []), ...(a?.receipts || [])]) pays[x.id.replace(/^v?evt-/, '')] = x.amount;
-  return { target, itemId: id, eventId: d.eventId || '', hash: d.hash, op: d.op, status: d.status, reason: d.reason || '', decidedBy: d.decidedBy || '', decidedAt: d.decidedAt || '', billNo: d.applied?.no || '', live: !!d.applied, pays: Object.keys(pays).length ? pays : null };
+  return { target, itemId: id, eventId: d.eventId || '', hash: d.hash, op: d.op, status: d.status, reason: d.reason || '', decidedBy: d.decidedBy || '', decidedAt: d.decidedAt || '', billNo: d.applied?.no || '', live: !!d.applied, pays: Object.keys(pays).length ? pays : null, ...(target === 'vpl' ? { diff: d.diff || {} } : {}) };
 };

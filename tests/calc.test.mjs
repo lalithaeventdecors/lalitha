@@ -75,3 +75,8 @@ test('hall rent left, split into bank and cash', () => {
   const D = base(); D.money.e.hall = { custRent: R(193000), custGst: '1', bank: R(100000), pct: 18, cash: R(75000) }; const f = () => { const l = C.hallLeft('e', D); return [l.cust.bank, l.cust.cash, l.vpl.bank, l.vpl.cash].map(x => x / 100); };
   a.deepEqual(f(), [118000, 75000, 118000, 75000]); D.payments.push(pay('a', 'cash', [{ for: 'hall', to: 'vpl', amt: R(50000) }])); a.deepEqual(f(), [118000, 25000, 118000, 25000]);
   D.payments.push(pay('b', 'neft', [{ for: 'hall', to: 'person', person: 'F', amt: R(118000) }])); a.deepEqual(f(), [0, 25000, 118000, 25000]); D.payments.push(pay('c', 'upi', [{ for: 'hall', to: 'person', person: 'F', amt: R(25000) }])); a.deepEqual(f(), [0, 0, 118000, 25000]); });
+
+test('deleted or changed in the hall app shows in the status', () => {
+  const D = base(); D.money.e.hall = { custRent: R(100), bank: 0, pct: 0, cash: R(100) }; D.payments.push(pay('a', 'cash', [{ for: 'hall', to: 'vpl', amt: R(60) }]), pay('b', 'cash', [{ for: 'hall', to: 'person', person: 'F', amt: R(40) }]));
+  const w = C.wantedItems(D).find(x => x.target === 'vpl'), d = { eventId: 'e', hash: w.hash, op: 'save', status: 'approved', applied: { data: w.data } }, s = x => C.stateFrom('vpl', 'hall-e', { ...d, diff: x });
+  a.equal(C.statusOf(w, s({})).k, 'ok'); a.equal(C.statusOf(w, s({ event: 'gone' })).t, 'Deleted in the hall app'); const z = s({ 'evt-a': 0, 'vevt-a': 0 }); a.equal(C.statusOf(w, z, 'a').k, 'bad'); a.equal(C.statusOf(w, z, 'b').k, 'ok'); a.equal(C.statusOf(w, s({ 'evt-b': 30 }), 'b').t, 'Changed in the hall app'); });

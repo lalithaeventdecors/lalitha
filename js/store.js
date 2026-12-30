@@ -33,7 +33,7 @@ class Base {
       for (const id in docs) { const s = stateFrom(t, id, docs[id]), o = this.D.syncState[id]; if (!o || !same(s, o)) this.put('syncState', id, s); }
     }
   }
-  resend(t, id) { const d = this.inbox[t]?.[id]; if (d) this.send(t, id, { ...d, rev: d.rev + 1, status: 'pending', reason: '', decidedBy: '', decidedAt: '', sentAt: new Date().toISOString() }); }
+  resend(t, id) { const d = this.inbox[t]?.[id]; if (d) this.send(t, id, { ...d, ...(d.diff ? { diff: {} } : {}), rev: d.rev + 1, status: 'pending', reason: '', decidedBy: '', decidedAt: '', sentAt: new Date().toISOString() }); }
 }
 const flat = v => v && typeof v === 'object' ? JSON.stringify(Object.entries(v).sort()) : v;
 const same = (s, o) => Object.keys(s).every(k => flat(s[k]) === flat(o[k])); // looks only at our own fields, not at who saved it
