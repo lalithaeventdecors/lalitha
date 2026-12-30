@@ -1,7 +1,8 @@
 {
-  "version": "1.10.1",
+  "version": "1.11.0",
   "date": "30 Dec 2026",
   "notes": [
-    "Gets this device ready for the app's new web address"
+    "Each event in the list shows a picture of its type, such as Reception or Wedding",
+    "New Staff section for the owner: salaries, advances, leave, monthly status and a ledger for each person"
   ]
 }

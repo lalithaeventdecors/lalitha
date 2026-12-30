@@ -5,10 +5,11 @@ import { wantedItems, inboxWrites, stateFrom } from './calc.js';
 export const OWNERS = ['lalithaeventdecors@gmail.com'];
 export const OPEN = ['customers', 'events', 'reqs', 'tasks', 'vendors', 'settings'];
 export const MONEY = ['money', 'quotes', 'payments', 'vendorPays', 'vplPays', 'vendorJobs', 'cashMoves', 'syncState', 'gcal'];
+export const STAFF = ['staff', 'staffPays', 'staffMonths']; // owner only
 const MAPS = ['money', 'syncState', 'settings', 'gcal'];
 export const isSetUp = () => EVENTS.apiKey && !EVENTS.apiKey.startsWith('PASTE') || !!window.__TEST;
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const blank = () => Object.fromEntries([...OPEN, ...MONEY, 'members'].map(c => [c, MAPS.includes(c) ? {} : []]));
+const blank = () => Object.fromEntries([...OPEN, ...MONEY, ...STAFF, 'members'].map(c => [c, MAPS.includes(c) ? {} : []]));
 
 class Base {
   D = blank(); me = ''; role = ''; fns = []; inbox = { gst: null, vpl: null, house: null }; link = { gst: 'off', vpl: 'off', house: 'off' };
@@ -18,6 +19,7 @@ class Base {
   get canMoney() { return ['owner', 'manager', 'view'].includes(this.role); }
   get canPay() { return ['owner', 'manager'].includes(this.role); }
   get canPlan() { return ['owner', 'manager', 'staff'].includes(this.role); }
+  get staffOk() { return this.owner && !this.staffOff && (this.demo || STAFF.every(c => this.got[c])); }
   get sender() { return this.owner && (this.demo || SENDERS.includes(this.me)); }
   log(what, ref, extra) { this.put('log', uid(), { at: new Date().toISOString(), by: this.me, what, ref: ref || '', ...(extra ? { extra } : {}) }); }
   // Sends new or changed items to the other apps, and copies their answers back so everyone can see them.
@@ -65,12 +67,12 @@ export class FireStore extends Base {
   }
   open(role) {
     const F = this.F, db = this.dbs.main; this.role = role; this.show({ stage: 'ready' });
-    const cols = [...OPEN, ...(this.canMoney ? MONEY : []), ...(this.owner ? ['members'] : [])];
+    const cols = [...OPEN, ...(this.canMoney ? MONEY : []), ...(this.owner ? ['members', ...STAFF] : [])];
     for (const c of cols) this.unsub.push(F.onSnapshot(F.collection(db, c), { includeMetadataChanges: true }, s => {
       const L = s.docs.map(d => ({ ...d.data(), id: d.id })); this.D[c] = MAPS.includes(c) ? Object.fromEntries(L.map(x => [x.id, x])) : L;
       if (!s.metadata.fromCache) this.got[c] = 'server'; else this.got[c] ??= s.empty ? undefined : 'cache';
       this.pend[c] = s.metadata.hasPendingWrites; this.fire();
-    }, e => { console.error(c, e); this.show({ stage: 'warn', message: e.code === 'permission-denied' ? 'You do not have permission to see some records. Ask the owner to check the Firestore rules.' : 'The records could not be loaded. Check your internet.' }); }));
+    }, e => { console.error(c, e); if (STAFF.includes(c)) { this.staffOff = e.code || 'error'; return this.fire(); } this.show({ stage: 'warn', message: e.code === 'permission-denied' ? 'You do not have permission to see some records. Ask the owner to check the Firestore rules.' : 'The records could not be loaded. Check your internet.' }); }));
     if (this.sender) for (const t in TARGETS) this.connect(t);
   }
   connect(t) {

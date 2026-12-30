@@ -47,3 +47,17 @@ test('ledger table: full, done and left add up, and match the ledger and the pro
   const D = base(), m = C.eventMoney('e', D), p = C.profit(m), T = C.plTable(m, p), L = C.ledger('e', D);
   a.equal(T.res.full, p.profit); a.equal(T.res.done, L.bal); a.equal(T.inT.full, p.income); a.equal(T.outT.full, p.expense); a.equal(T.res.full, T.res.done + T.res.left);
 });
+
+const sd = (s, pays = [], months = []) => { const D = base(); D.staff = [{ id: 's', type: 'month', start: '2026-10-01', pays: [{ from: '2026-10', amt: R(15500) }], ...s }]; D.staffPays = pays.map((p, i) => ({ id: 'p' + i, staffId: 's', mode: 'cash', from: 'p:F', ...p })); D.staffMonths = months; return D; };
+test('staff: salary counts after the month, payments settle the oldest month first', () => {
+  const D = sd({}, [{ amt: R(5000), date: '2026-10-10' }, { amt: R(10500), date: '2026-11-02' }, { amt: R(4000), date: '2026-11-20' }, { amt: R(1000), date: '2026-12-05', status: 'cancelled' }]), b = C.staffBook(D.staff[0], D, '2026-12-30');
+  a.deepEqual(b.months.map(m => [m.st, m.left]), [['Paid', 0], ['Part paid', R(11500)], ['Running', R(15500)]]); a.equal(b.bal, R(11500)); a.equal(b.rows.at(-1).bal, b.bal); a.equal(b.earned, R(31000)); a.equal(b.paid, R(19500));
+  a.equal(C.staffBook(D.staff[0], D, '2027-01-01').bal, R(27000)); a.equal(C.staffCost(D, '2026-11-01', '2026-12-31', '2026-12-30'), R(15500)); });
+test('staff: joining and leaving in the middle, leave days, extra, cut and a raise', () => {
+  const D = sd({ start: '2026-10-17', left: '2026-12-10', pays: [{ from: '2026-10', amt: R(15500) }, { from: '2026-12', amt: R(31000) }] }, [], [{ id: 's_2026-11', leave: 2, extra: R(500), cut: R(200) }]), b = C.staffBook(D.staff[0], D, '2027-02-01');
+  a.deepEqual(b.months.map(m => m.net), [R(7500), R(15500 - 1033 + 300), R(10000)]); a.equal(b.months.length, 3); });
+test('staff: old advance, advance bigger than salary, daily wages', () => {
+  let D = sd({ open: -R(20000) }), b = C.staffBook(D.staff[0], D, '2026-12-30'); a.equal(b.bal, R(11000)); a.deepEqual(b.months.map(m => m.st), ['Paid', 'Part paid', 'Running']);
+  D = sd({ start: '2026-12-01', pays: [{ from: '2026-12', amt: R(10000) }] }, [{ amt: R(12000), date: '2026-12-10' }]); b = C.staffBook(D.staff[0], D, '2026-12-30'); a.equal(b.bal, -R(12000)); a.equal(b.spare, R(2000)); a.equal(b.months[0].st, 'Paid');
+  D = sd({ type: 'day', start: '2026-12-01', pays: [{ from: '2026-12', amt: R(700) }] }, [{ amt: R(3000), date: '2026-12-10' }], [{ id: 's_2026-12', days: 10.5 }]); b = C.staffBook(D.staff[0], D, '2026-12-30'); a.equal(b.bal, R(4350)); a.equal(b.months[0].st, 'Part paid'); });
+test('staff cash leaves the cash trail', () => { const D = base(); D.cashMoves.push({ id: 'm', amt: R(100), date: '2026-12-01', from: 'p:F', to: 'x:staff' }); a.equal(C.cashTrail(D).bal['p:F'], -R(100)); });

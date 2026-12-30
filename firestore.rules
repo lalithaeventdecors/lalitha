@@ -38,6 +38,11 @@ service cloud.firestore {
     match /vendorJobs/{id} { allow read: if canMoney(); allow create, update: if canPay() && stamped(); }
     match /syncState/{id} { allow read: if canMoney(); allow create, update: if isOwner(); }
 
+    // Staff names, salaries, advances and notes. Only the owner can see or change these. Payments can't be deleted, only cancelled.
+    match /staff/{id} { allow read, delete: if isOwner(); allow create, update: if isOwner() && stamped(); }
+    match /staffMonths/{id} { allow read, delete: if isOwner(); allow create, update: if isOwner() && stamped(); }
+    match /staffPays/{id} { allow read: if isOwner(); allow create, update: if isOwner() && stamped() && request.resource.data.amt is number && request.resource.data.amt > 0; }
+
     // Events copied from Google Calendar. Not shown to staff, because titles may have amounts.
     match /gcal/{id} { allow read: if canMoney(); allow write: if isOwner(); }
 

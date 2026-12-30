@@ -26,3 +26,8 @@ for (const [f, adm] of [['2-hall-app', 'boss@g.com'], ['3-myhouse', 'boss@g.com'
   a.equal(c({}, O, 'create', 'eventsInbox', 'n', S()), true); a.equal(c({}, O, 'create', 'eventsInbox', 'n', S({ status: 'approved' })), false); a.equal(c({}, O, 'create', 'eventsInbox', 'n', S({ applied: { x: 1 } })), false);
   a.equal(c(D, O, 'update', 'eventsInbox', 'i', S({ applied: null })), false); a.equal(c(D, O, 'delete', 'eventsInbox', 'i'), false); a.equal(c(D, O, 'get', 'eventsInbox', 'i'), true); a.equal(c(D, adm, 'update', 'eventsInbox', 'i', S({ status: 'approved' })), true); a.equal(c(D, 'x@g.com', 'get', 'eventsInbox', 'i'), false); a.equal(c({}, 'x@g.com', 'create', 'eventsInbox', 'n', S({ sentBy: 'x@g.com' })), false);
 });
+
+test('only the owner can see or change staff salaries', () => {
+  for (const c of ['staff', 'staffPays', 'staffMonths']) { for (const w of ['m@g.com', 's@g.com', 'v@g.com', 'x@g.com', null]) for (const o of ['get', 'list', 'create', 'update', 'delete']) a.equal(can(db, w, o, c, 'e', W('m@g.com', { amt: 1 })), false, c + o + w); for (const o of ['get', 'list', 'create']) a.equal(can(db, O, o, c, 'e', W(O, { amt: 1 })), true, c + o); }
+  a.equal(can(db, O, 'delete', 'staffPays', 'e'), false); a.equal(can(db, O, 'create', 'staffPays', 'n', W(O, { amt: 0 })), false);
+});

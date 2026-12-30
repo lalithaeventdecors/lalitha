@@ -58,3 +58,7 @@ export function scene(o) {
   const k = sceneFor(o);
   return `<svg class="sc" viewBox="0 0 320 240" aria-hidden="true" data-scene="${k}"><defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff8ea"/><stop offset="1" stop-color="#fadfae"/></linearGradient></defs><rect width="320" height="240" fill="url(#skyg)"/>${S[k]()}</svg>`;
 }
+
+// The same picture as a small image for lists. Each kind is made once and reused.
+const pic = {};
+export const sceneImg = o => { const k = sceneFor(o); pic[k] ??= URL.createObjectURL(new Blob([scene(o).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" ')], { type: 'image/svg+xml' })); return `<img class="ep" src="${pic[k]}" alt="" data-scene="${k}">`; };

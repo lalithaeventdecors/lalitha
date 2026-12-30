@@ -8,8 +8,8 @@ export { sum };
 
 export const MODES = { cash: 'Cash', upi: 'UPI', neft: 'NEFT', rtgs: 'RTGS', imps: 'IMPS', cheque: 'Cheque' };
 export const CASH_LIMIT = 200000 * 100;
-export const OFFICE = 'office', LOCKER = 'locker', SAFE = 'safe', BANK = 'bank';
-export const placeName = k => ({ office: 'Office', locker: 'House locker', safe: 'Safe', bank: 'Bank (current account)' })[k] || String(k || '').replace(/^p:/, '');
+export const OFFICE = 'office', LOCKER = 'locker', SAFE = 'safe', BANK = 'bank', STAFF = 'x:staff';
+export const placeName = k => ({ office: 'Office', locker: 'House locker', safe: 'Safe', bank: 'Bank (current account)', 'x:staff': 'Staff' })[k] || String(k || '').replace(/^p:/, '');
 
 /* ---- one payment ---- */
 export const isLive = p => p.status !== 'cancelled';
@@ -104,6 +104,37 @@ export function plTable(m, p, cancelled) {
   return { inn, out, inT: a, outT: b, res: row('r', '', a.full - b.full, a.done - b.done) };
 }
 
+/* ---- staff: salary earned each month, against advances and salary paid ---- */
+const daysIn = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(), nextM = ym => { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+// The salary in use for a month. A raise starts from the month chosen, so older months keep the old salary.
+export const salaryOf = (s, ym) => { const L = [...(s.pays || [])].sort((a, b) => a.from < b.from ? -1 : 1); return ([...L].reverse().find(x => x.from <= ym) || L[0] || {}).amt || 0; };
+export function staffMonth(s, ym, rec = {}) {
+  const n = daysIn(ym), daily = s.type === 'day', rate = salaryOf(s, ym), a = s.start.slice(0, 7) === ym ? +s.start.slice(8) : 1, b = s.left?.slice(0, 7) === ym ? +s.left.slice(8) : n;
+  const rs = v => Math.round(v / 100) * 100; // part months and leave are kept to whole rupees
+  const base = daily ? rs(rate * (rec.days || 0)) : b - a + 1 === n ? rate : rs(rate * Math.max(0, b - a + 1) / n), leave = daily ? 0 : Math.min(base, rs(rate * (rec.leave || 0) / n));
+  return { ym, rate, base, leave, extra: rec.extra || 0, cut: rec.cut || 0, net: Math.max(0, base - leave + (rec.extra || 0) - (rec.cut || 0)), end: `${ym}-${String(b).padStart(2, '0')}`, part: !daily && b - a + 1 < n ? b - a + 1 : 0, rec };
+}
+export function staffBook(s, D, today) {
+  const cur = today.slice(0, 7), last = s.left && s.left.slice(0, 7) < cur ? s.left.slice(0, 7) : cur, M = [], R = [];
+  if (s.start) for (let ym = s.start.slice(0, 7); ym <= last; ym = nextM(ym)) {
+    const m = staffMonth(s, ym, D.staffMonths.find(x => x.id === s.id + '_' + ym));
+    // A month's salary counts once the month is over. Daily wages count as soon as the days are entered.
+    m.run = ym === cur && !(s.left && s.left <= today); m.over = !m.run || s.type === 'day'; if (m.run) m.end = s.type === 'day' ? today : m.end; M.push(m);
+  }
+  const P = D.staffPays.filter(p => p.staffId === s.id && isLive(p)), open = s.open || 0;
+  if (open) R.push({ date: s.start, k: 'open', cr: Math.max(0, open), dr: Math.max(0, -open) });
+  for (const m of M) if (m.over && m.net) R.push({ date: m.end, k: 'earn', m, cr: m.net, dr: 0 });
+  for (const p of P) R.push({ date: p.date, k: 'pay', p, cr: 0, dr: p.amt });
+  const o = { open: 0, earn: 1, pay: 2 }; R.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : o[a.k] - o[b.k]);
+  let bal = 0; for (const x of R) x.bal = bal += x.cr - x.dr;
+  // Money paid settles the oldest month first. What is left over is an advance.
+  let pool = sum(P, p => p.amt) + Math.max(0, -open), first = Math.max(0, open); const u = Math.min(pool, first); pool -= u;
+  for (const m of M) { m.got = Math.min(pool, m.net); pool -= m.got; m.left = m.net - m.got; m.st = m.net && !m.left ? 'Paid' : m.run && s.type !== 'day' ? 'Running' : !m.net ? s.type === 'day' && !m.rec.days ? 'Days not entered' : 'No salary' : m.got ? 'Part paid' : 'Not paid'; }
+  return { months: M, rows: R, earned: sum(R, x => x.cr), paid: sum(P, p => p.amt), bal, run: M.find(m => m.run && !m.over) || null, spare: pool };
+}
+// Salary that became due between two dates, for profit and loss.
+export const staffCost = (D, a, b, today) => sum(D.staff, s => sum(staffBook(s, D, today).months.filter(m => m.over && m.end >= a && m.end <= b), m => m.net));
+
 /* ---- cash trail: where every rupee of cash is now ---- */
 export function cashTrail(D) {
   const L = [], add = (date, from, to, amt, what, eventId, id) => amt && L.push({ date, from, to, amt, what, eventId, id });
@@ -113,7 +144,7 @@ export function cashTrail(D) {
   }
   for (const p of D.vendorPays) if (p.mode === 'cash' && isLive(p)) add(p.date, p.from, '', p.amt, 'Paid to vendor', p.eventId, p.id);
   for (const p of D.vplPays) if (p.mode === 'cash' && isLive(p)) add(p.date, p.from, '', p.amt, 'Hall rent paid to VPL', p.eventId, p.id);
-  for (const m of D.cashMoves) if (isLive(m)) add(m.date, m.from, m.to, m.amt, 'Moved', m.eventId, m.id);
+  for (const m of D.cashMoves) if (isLive(m)) add(m.date, m.from, m.to, m.amt, m.to === STAFF ? 'Paid to staff' : 'Moved', m.eventId, m.id);
   const bal = {};
   for (const x of L) { if (x.from) bal[x.from] = (bal[x.from] || 0) - x.amt; if (x.to) bal[x.to] = (bal[x.to] || 0) + x.amt; }
   L.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);

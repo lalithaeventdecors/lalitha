@@ -143,3 +143,8 @@ html{-webkit-tap-highlight-color:transparent}main.in1{animation:pg .3s var(--ez)
 .ldg .d{white-space:nowrap;min-width:0}.ldg .w{width:50%}.ldg .w .m{display:block;overflow-wrap:anywhere}.ldg .lk{font-weight:500}
 @media(max-width:600px){.plt{font-size:.8125rem}.plt th,.plt td{padding-right:8px}.plt th{font-size:.78rem}.plt .rs td{font-size:.875rem}
 .ldg,.ldg tbody,.ldg tfoot{display:block}.ldg thead{display:none}.ldg tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--bd)}.ldg td{border:0;padding:0}.ldg .w{grid-column:1;grid-row:1/span 2;width:auto}.ldg .d{grid-column:1;grid-row:3;color:var(--mut);font-size:.8125rem}.ldg td.n{grid-column:2;font-weight:500}.ldg td.n:empty,.ldg .d:empty{display:none}.ldg .b{color:var(--mut);font-size:.8125rem;font-weight:400!important}.ldg .b:not(:empty):before{content:'Balance '}.ldg td.ok:not(:empty):before{content:'+ '}.ldg td.red:not(:empty):before{content:'− '}.ldg .e{grid-column:1/-1}.ldg td.n{grid-row:auto}}
+
+/* picture of the event type in lists */
+.ep{width:60px;height:45px;flex:none;align-self:start;object-fit:cover;border-radius:10px;box-shadow:0 0 0 1px var(--bd)}.off .ep{opacity:.5}
+/* staff */
+.bigb b{font-size:1.75rem;line-height:1.15}.li .pls{justify-self:start}
