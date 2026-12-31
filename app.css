@@ -149,3 +149,5 @@ html{-webkit-tap-highlight-color:transparent}main.in1{animation:pg .3s var(--ez)
 /* staff */
 .bigb b{font-size:1.75rem;line-height:1.15}.li .pls{justify-self:start}
 .nt .btn.p,.nt .btn.p:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+
+@media(max-width:899px){.bn>*{font-size:clamp(.6875rem,2.82vw,.8125rem);letter-spacing:-.01em;white-space:nowrap}}

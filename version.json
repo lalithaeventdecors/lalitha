@@ -1,8 +1,8 @@
 {
-  "version": "1.14.0",
-  "date": "30 Dec 2026",
+  "version": "1.14.1",
+  "date": "31 Dec 2026",
   "notes": [
-    "When something is deleted or changed in the hall app, Home and Hall rent now show it",
-    "One press cancels it here too, or sends it to the hall app again"
+    "Approvals now explains why an item is marked Not sent",
+    "Names in the bottom menu no longer touch on iPhone"
   ]
 }
