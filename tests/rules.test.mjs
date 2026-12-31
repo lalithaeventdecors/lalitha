@@ -31,3 +31,8 @@ test('only the owner can see or change staff salaries', () => {
   for (const c of ['staff', 'staffPays', 'staffMonths']) { for (const w of ['m@g.com', 's@g.com', 'v@g.com', 'x@g.com', null]) for (const o of ['get', 'list', 'create', 'update', 'delete']) a.equal(can(db, w, o, c, 'e', W('m@g.com', { amt: 1 })), false, c + o + w); for (const o of ['get', 'list', 'create']) a.equal(can(db, O, o, c, 'e', W(O, { amt: 1 })), true, c + o); }
   a.equal(can(db, O, 'delete', 'staffPays', 'e'), false); a.equal(can(db, O, 'create', 'staffPays', 'n', W(O, { amt: 0 })), false);
 });
+
+test('owners and managers can queue items, staff and viewers can not', () => {
+  for (const w of [O, 'm@g.com']) for (const o of ['get', 'list', 'create', 'update']) a.equal(can(db, w, o, 'outbox', 'e', W(w, { todo: true })), true, w + o);
+  for (const w of ['s@g.com', 'v@g.com', 'x@g.com', null]) for (const o of ['get', 'list', 'create', 'update', 'delete']) a.equal(can(db, w, o, 'outbox', 'e', W(w || 'm@g.com', { todo: true })), false, w + o);
+  a.equal(can(db, 'm@g.com', 'create', 'outbox', 'e', W(O, {})), false); });

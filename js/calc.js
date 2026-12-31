@@ -241,18 +241,32 @@ export function inboxWrites(target, wanted, docs, me, now) {
   return W;
 }
 
+// For accounts that can't write to the other apps: what to leave in the outbox, so the Google script can pass it on.
+// Only what the other app does not have yet is left there. 'todo' is true until the script has sent it.
+export function outboxWrites(wanted, sent, out) {
+  const W = [], want = new Map(wanted.filter(x => x.op !== 'hold').map(x => [x.id, x])), has = s => s && s.op !== 'delete' && s.status !== 'withdrawn';
+  for (const [id, x] of want) {
+    const o = out[id], s = sent[id], ok = has(s) && s.hash === x.hash;
+    if (ok) { if (o?.todo) W.push([id, { ...o, todo: false }]); }
+    else if (!(o?.op === 'save' && o.hash === x.hash && o.todo)) W.push([id, { target: x.target, op: 'save', eventId: x.eventId || '', hash: x.hash, data: x.data, todo: true }]);
+  }
+  for (const id in sent) if (!want.has(id) && has(sent[id]) && !(out[id]?.op === 'delete' && out[id].todo)) W.push([id, { target: sent[id].target, op: 'delete', eventId: sent[id].eventId || '', hash: '', data: null, todo: true }]);
+  for (const id in out) if (!want.has(id) && !has(sent[id]) && out[id].todo) W.push([id, { ...out[id], todo: false }]);
+  return W;
+}
+
 // The small status label shown beside a payment.
 export const payOf = k => k.replace(/^v?evt-/, '');
 export function statusOf(item, st, payId) {
   if (!item) return null;
   if (item.op === 'hold') return { k: 'hold', t: item.why };
-  if (!st) return { k: 'none', t: 'Not sent' };
+  if (!st) return { k: 'none', t: item.todo ? 'Sending' : 'Not sent' };
   if (st.status === 'approved' && st.hash === item.hash && Object.keys(st.diff || {}).length) {
     if (!payId) return { k: 'bad', t: st.diff.event ? 'Deleted in the hall app' : 'Different in the hall app' };
     const v = Object.entries(st.diff).find(([k]) => payOf(k) === payId || payOf(k).startsWith(payId + '-')); if (v) return { k: 'bad', t: v[1] ? 'Changed in the hall app' : 'Deleted in the hall app' };
   }
   if (payId && st.pays && st.pays[payId] !== undefined && st.pays[payId] === (item.data.payments || []).concat(item.data.receipts || []).find(x => x.id === payId || x.id === 'evt-' + payId)?.amount) return { k: 'ok', t: 'Approved' };
-  if (st.hash !== item.hash) return { k: 'none', t: 'Not sent' };
+  if (st.hash !== item.hash) return { k: 'none', t: item.todo ? 'Sending' : 'Not sent' };
   return st.status === 'approved' ? { k: 'ok', t: 'Approved' } : st.status === 'rejected' ? { k: 'bad', t: 'Rejected' + (st.reason ? ': ' + st.reason : '') } : { k: 'wait', t: 'Waiting' };
 }
 export const stateFrom = (target, id, d) => {

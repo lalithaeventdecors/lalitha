@@ -43,6 +43,9 @@ service cloud.firestore {
     match /staffMonths/{id} { allow read, delete: if isOwner(); allow create, update: if isOwner() && stamped(); }
     match /staffPays/{id} { allow read: if isOwner(); allow create, update: if isOwner() && stamped() && request.resource.data.amt is number && request.resource.data.amt > 0; }
 
+    // Items on their way to the GST app, hall app and MyHouse. The Google script sends them.
+    match /outbox/{id} { allow read: if canPay(); allow create, update: if canPay() && stamped(); }
+
     // Events copied from Google Calendar. Not shown to staff, because titles may have amounts.
     match /gcal/{id} { allow read: if canMoney(); allow write: if isOwner(); }
 

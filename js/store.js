@@ -1,15 +1,15 @@
 // Live data. Two versions with the same functions: the real one (Google and Firestore) and practice mode (this browser only).
 import { EVENTS, GOOGLE_CLIENT_ID, TARGETS, SENDERS } from './config.js';
-import { wantedItems, inboxWrites, stateFrom } from './calc.js';
+import { wantedItems, inboxWrites, stateFrom, outboxWrites } from './calc.js';
 
 export const OWNERS = ['lalithaeventdecors@gmail.com'];
 export const OPEN = ['customers', 'events', 'reqs', 'tasks', 'vendors', 'settings'];
 export const MONEY = ['money', 'quotes', 'payments', 'vendorPays', 'vplPays', 'vendorJobs', 'cashMoves', 'syncState', 'gcal'];
 export const STAFF = ['staff', 'staffPays', 'staffMonths']; // owner only
-const MAPS = ['money', 'syncState', 'settings', 'gcal'];
+const MAPS = ['money', 'syncState', 'settings', 'gcal', 'outbox'];
 export const isSetUp = () => EVENTS.apiKey && !EVENTS.apiKey.startsWith('PASTE') || !!window.__TEST;
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const blank = () => Object.fromEntries([...OPEN, ...MONEY, ...STAFF, 'members'].map(c => [c, MAPS.includes(c) ? {} : []]));
+const blank = () => Object.fromEntries([...OPEN, ...MONEY, ...STAFF, 'members', 'outbox'].map(c => [c, MAPS.includes(c) ? {} : []]));
 
 class Base {
   D = blank(); me = ''; role = ''; fns = []; inbox = { gst: null, vpl: null, house: null }; link = { gst: 'off', vpl: 'off', house: 'off' };
@@ -23,7 +23,14 @@ class Base {
   get sender() { return this.owner && (this.demo || SENDERS.includes(this.me)); }
   log(what, ref, extra) { this.put('log', uid(), { at: new Date().toISOString(), by: this.me, what, ref: ref || '', ...(extra ? { extra } : {}) }); }
   // Sends new or changed items to the other apps, and copies their answers back so everyone can see them.
-  syncSoon() { if (!this.sender) return; clearTimeout(this.st); this.st = setTimeout(() => this.syncNow(), 900); }
+  syncSoon() { if (!this.canPay) return; clearTimeout(this.st); this.st = setTimeout(() => { if (this.sender) this.syncNow(); this.queueNow(); }, 900); }
+  // Any owner or manager: leaves unsent items in the outbox. The Google script sends them within about 5 minutes.
+  get queue() { return this.canPay && this.got?.outbox === 'server'; }
+  queueNow() {
+    if (!this.queue || !this.fresh || !this.allLoaded()) return; // 'fresh': this device has the newest version
+    const direct = t => this.sender && this.link[t] === 'ready';
+    for (const [id, x] of outboxWrites(wantedItems(this.D), this.D.syncState, this.D.outbox)) if (!x.todo || !direct(x.target)) this.put('outbox', id, x);
+  }
   syncNow() {
     if (!this.allLoaded()) return;            // never act on half-loaded records
     const W = wantedItems(this.D), now = new Date().toISOString();
@@ -67,12 +74,12 @@ export class FireStore extends Base {
   }
   open(role) {
     const F = this.F, db = this.dbs.main; this.role = role; this.show({ stage: 'ready' });
-    const cols = [...OPEN, ...(this.canMoney ? MONEY : []), ...(this.owner ? ['members', ...STAFF] : [])];
+    const cols = [...OPEN, ...(this.canMoney ? MONEY : []), ...(this.owner ? ['members', ...STAFF] : []), ...(this.canPay ? ['outbox'] : [])];
     for (const c of cols) this.unsub.push(F.onSnapshot(F.collection(db, c), { includeMetadataChanges: true }, s => {
       const L = s.docs.map(d => ({ ...d.data(), id: d.id })); this.D[c] = MAPS.includes(c) ? Object.fromEntries(L.map(x => [x.id, x])) : L;
       if (!s.metadata.fromCache) this.got[c] = 'server'; else this.got[c] ??= s.empty ? undefined : 'cache';
       this.pend[c] = s.metadata.hasPendingWrites; this.fire();
-    }, e => { console.error(c, e); if (STAFF.includes(c)) { this.staffOff = e.code || 'error'; return this.fire(); } this.show({ stage: 'warn', message: e.code === 'permission-denied' ? 'You do not have permission to see some records. Ask the owner to check the Firestore rules.' : 'The records could not be loaded. Check your internet.' }); }));
+    }, e => { console.error(c, e); if (c === 'outbox') return; if (STAFF.includes(c)) { this.staffOff = e.code || 'error'; return this.fire(); } this.show({ stage: 'warn', message: e.code === 'permission-denied' ? 'You do not have permission to see some records. Ask the owner to check the Firestore rules.' : 'The records could not be loaded. Check your internet.' }); }));
     if (this.sender) for (const t in TARGETS) this.connect(t);
   }
   connect(t) {
@@ -101,7 +108,7 @@ export class FireStore extends Base {
   async enter(token) { const F = this.F; this.idToken = token; this.show({ stage: 'signin', message: 'Signing in…', busy: true }); try { await F.signInWithCredential(this.auths.main, F.GoogleAuthProvider.credential(token)); } catch (e) { this.askSignIn(why(e)); } }
   async signOut() { const F = this.F; try { window.google?.accounts?.id?.disableAutoSelect(); for (const k in this.auths) await F.signOut(this.auths[k]); await F.terminate(this.dbs.main); await F.clearIndexedDbPersistence(this.dbs.main); } catch (e) { console.warn(e); } location.reload(); }
   track(p) { this.inflight++; this.fire(); p.catch(e => { console.error(e); this.show({ stage: 'warn', message: e.code === 'permission-denied' ? 'Not saved. You do not have permission for that change.' : 'Not saved. Check your internet and try again.' }); }).finally(() => { this.inflight--; this.fire(); }); }
-  put(c, id, d) { const { id: _, ...x } = d; this.track(this.F.setDoc(this.F.doc(this.dbs.main, c, id), { ...x, updatedBy: this.me, updatedAt: new Date().toISOString() })); }
+  put(c, id, d) { const { id: _, ...x } = d; if (c === 'outbox') return void this.F.setDoc(this.F.doc(this.dbs.main, c, id), { ...JSON.parse(JSON.stringify(x)), updatedBy: this.me, updatedAt: new Date().toISOString() }).catch(e => console.warn('outbox', e.code)); this.track(this.F.setDoc(this.F.doc(this.dbs.main, c, id), { ...x, updatedBy: this.me, updatedAt: new Date().toISOString() })); }
   patch(c, id, d) { this.track(this.F.setDoc(this.F.doc(this.dbs.main, c, id), { ...d, updatedBy: this.me, updatedAt: new Date().toISOString() }, { merge: true })); }
   del(c, id) { this.track(this.F.deleteDoc(this.F.doc(this.dbs.main, c, id))); }
   send(t, id, d) { this.F.setDoc(this.F.doc(this.dbs[t], 'eventsInbox', id), JSON.parse(JSON.stringify(d))).catch(e => { console.warn('send', t, id, e.code); }); }

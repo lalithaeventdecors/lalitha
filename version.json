@@ -1,8 +1,8 @@
 {
-  "version": "1.14.1",
+  "version": "1.15.0",
   "date": "31 Dec 2026",
   "notes": [
-    "Approvals now explains why an item is marked Not sent",
-    "Names in the bottom menu no longer touch on iPhone"
+    "Items entered by any owner or manager can go to the GST app, hall app and MyHouse by themselves",
+    "Approvals shows Sending while an item is on its way"
   ]
 }
